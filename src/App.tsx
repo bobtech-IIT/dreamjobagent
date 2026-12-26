@@ -367,6 +367,7 @@ export default function App() {
             profile={profile}
             byok={byok}
             onAddRecords={handleAddRecords}
+            onBulkSaveContacts={handleBulkImportContacts}
             onNotify={notify}
             onInspectRecord={(id) => {
               setInspectId(id);

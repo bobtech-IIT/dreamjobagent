@@ -134,10 +134,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       afterPct: 92
     },
     {
-      pain: 'Sending the wrong generic resume',
-      outcome: 'Smart CV',
-      metric: 'Right CV per track',
-      beforePct: 30,
+      pain: 'Hundreds of employees — no clue whom to ask',
+      outcome: 'Top 3–5 Leads',
+      metric: 'Best-fit ranked',
+      beforePct: 18,
       afterPct: 95
     },
     {
@@ -150,12 +150,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   ];
 
   const stages = [
-    { num: '1', title: 'Paste Job', desc: 'JD, URL, or CSV.', icon: <FileInput className="h-4 w-4" /> },
-    { num: '2', title: 'Find Insider', desc: 'Peers & leaders.', icon: <Users className="h-4 w-4" /> },
-    { num: '3', title: 'Bounce Loop', desc: '3 tries + backup.', icon: <AtSign className="h-4 w-4" /> },
-    { num: '4', title: 'Smart CV', desc: 'Matched resume.', icon: <FileBadge className="h-4 w-4" /> },
-    { num: '5', title: 'Send Note', desc: 'Email + LinkedIn.', icon: <RotateCw className="h-4 w-4" /> },
-    { num: '6', title: 'CRM', desc: 'Track & export.', icon: <BarChart3 className="h-4 w-4" /> }
+    { num: '1', title: 'Paste Job', desc: 'JD or URL.', icon: <FileInput className="h-4 w-4" /> },
+    { num: '2', title: 'Top 3–5 Leads', desc: 'Best-fit people.', icon: <Users className="h-4 w-4" /> },
+    { num: '3', title: 'Bounce Loop', desc: 'Email + backup.', icon: <AtSign className="h-4 w-4" /> },
+    { num: '4', title: 'LinkedIn ID', desc: '1-click link.', icon: <FileBadge className="h-4 w-4" /> },
+    { num: '5', title: 'Excel Sheet', desc: 'Export .xlsx.', icon: <RotateCw className="h-4 w-4" /> },
+    { num: '6', title: 'CRM', desc: 'Track replies.', icon: <BarChart3 className="h-4 w-4" /> }
   ];
 
   return (

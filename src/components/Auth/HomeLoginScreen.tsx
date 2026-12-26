@@ -31,49 +31,49 @@ const SLIDES = [
   {
     stage: 'Stage 1',
     title: 'Paste Job',
-    headline: 'Drop any JD, URL, or CSV list.',
-    summary: 'Instantly extract role, company, and Job ID — ready in seconds.',
-    metric: '10 sec setup',
+    headline: 'Drop any JD or job URL.',
+    summary: 'Instantly reads role, company, and Job ID — even before you apply.',
+    metric: 'Pre-Apply',
     icon: FileInput
   },
   {
     stage: 'Stage 2',
-    title: 'Find Insider',
-    headline: 'Reach the person who actually hires.',
-    summary: 'Launch official LinkedIn searches for peers, leaders, and alumni.',
-    metric: 'Zero scraping',
+    title: 'Top 3–5 Leads',
+    headline: 'Know exactly who to ask.',
+    summary: 'Picks the top 3 or 5 best-fit employees out of hundreds at that company.',
+    metric: 'Best-Fit Ranked',
     icon: Users
   },
   {
     stage: 'Stage 3',
     title: 'Bounce Loop',
-    headline: 'Never lose a lead to a bounced email.',
-    summary: 'Auto-tries 3 work email formats, then switches cleanly to LinkedIn.',
+    headline: 'Official work emails + backups.',
+    summary: 'Computes corporate email patterns with 3 retries & LinkedIn backup.',
     metric: '3 retries + backup',
     icon: RotateCw
   },
   {
     stage: 'Stage 4',
-    title: 'Smart CV',
-    headline: 'Right resume for every role.',
-    summary: 'Auto-picks Executive, Role-Matched, or Academic CV before sending.',
-    metric: 'Zero mix-ups',
+    title: 'LinkedIn ID',
+    headline: '1-click jump to the real profile.',
+    summary: 'Opens official LinkedIn profile lookups safely — zero scraping.',
+    metric: '1-Click Safe',
     icon: FileBadge
   },
   {
     stage: 'Stage 5',
-    title: 'Send Note',
-    headline: 'Crisp emails & LinkedIn notes.',
-    summary: 'Human-reviewed, short, high-reply outreach with Job ID & link.',
-    metric: '≤50 words',
+    title: 'Excel Sheet',
+    headline: 'Ready-to-use referral list.',
+    summary: 'Exports Name, Title, Email, LinkedIn ID & notes straight to .xlsx.',
+    metric: 'Instant .xlsx',
     icon: Send
   },
   {
     stage: 'Stage 6',
     title: 'CRM',
-    headline: 'Track every referral in one place.',
-    summary: 'Log replies, toggles, and sync bi-directionally with Excel / Sheets.',
-    metric: 'Excel-ready',
+    headline: 'Track every referral & reply.',
+    summary: 'Keep every follow-up organized across Excel & Google Sheets.',
+    metric: 'Phase 2: CV Match',
     icon: Table2
   }
 ];
@@ -138,7 +138,7 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-              Stop disappearing inside the ATS black hole. Turn any job into a warm insider referral in minutes — powered by <strong>Bounce Loop</strong>, <strong>Smart CV</strong>, and one clean <strong>CRM</strong>.
+              Stop disappearing inside the ATS black hole. Paste any job to find the <strong>Top 3–5 best-fit employees</strong>, get their <strong>Email + LinkedIn ID</strong>, and export your ready-to-use <strong>Excel CRM</strong>.
             </p>
 
             {/* Who it's for */}
@@ -287,9 +287,9 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-lg font-extrabold text-[#0d9488]">Smart CV</div>
+            <div className="text-lg font-extrabold text-[#0d9488]">Top 3–5 Leads</div>
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Auto-matches your Executive, Role, or Academic CV every single time.
+              Pinpoints the best-fit employees to refer you — even before you apply.
             </p>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
