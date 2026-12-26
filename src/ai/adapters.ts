@@ -29,10 +29,26 @@ export function formatFriendlyAiError(err: unknown, providerName: string): strin
     return `${providerName} returned HTTP ${err.status}: ${err.message}`;
   }
   const msg = err instanceof Error ? err.message : String(err);
+  if (err instanceof Error && err.name === 'AbortError') {
+    return `${providerName} timed out after 12s. Click "Fetch Live Models" to pick an active model ID for your API key.`;
+  }
   if (/failed to fetch|networkerror|cors/i.test(msg)) {
     return `Network / CORS blocked connecting to ${providerName}. Check your connection (or enable the optional CORS proxy for strict-CORS APIs like Anthropic). Falling back cleanly.`;
   }
   return msg;
+}
+
+function createTimeoutSignal(ms: number, parent?: AbortSignal): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  if (parent) {
+    if (parent.aborted) controller.abort();
+    else parent.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+  return {
+    signal: controller.signal,
+    cleanup: () => clearTimeout(timer)
+  };
 }
 
 function buildProxiedUrl(targetUrl: string, corsProxyUrl?: string): string {
@@ -113,17 +129,42 @@ export const geminiAdapter: AIProviderAdapter = {
 
   async testConnection(apiKey, options, baseUrl, corsProxyUrl): Promise<ConnectionTestResult> {
     const start = performance.now();
-    await this.generateCompletion('Respond with the single word: OK', apiKey, {
-      ...options,
-      maxTokens: 16,
-      jsonMode: false
-    }, baseUrl, corsProxyUrl);
-    return {
-      ok: true,
-      latencyMs: Math.round(performance.now() - start),
-      message: `Connected to Google AI Studio (${options.modelId}).`,
-      modelUsed: options.modelId
-    };
+    const { signal, cleanup } = createTimeoutSignal(12000, options.signal);
+    try {
+      // Fast key validation + live model check via GET /models
+      const base = (baseUrl || PROVIDER_CATALOG.gemini.defaultBaseUrl).replace(/\/$/, '');
+      const listUrl = buildProxiedUrl(`${base}/models?key=${encodeURIComponent(apiKey.trim())}`, corsProxyUrl);
+      const listRes = await fetch(listUrl, { signal });
+      if (!listRes.ok) throw new ProviderHttpError(listRes.status, listRes.statusText);
+      const listData = (await listRes.json()) as { models?: Array<{ name?: string }> };
+      const availableIds = (listData.models || []).map((m) => (m.name || '').replace(/^models\//, '')).filter(Boolean);
+
+      if (availableIds.length > 0 && !availableIds.includes(options.modelId)) {
+        const suggested = availableIds.find((id) => /flash|gemini-2|gemini-1\.5/i.test(id)) || availableIds[0];
+        return {
+          ok: true,
+          latencyMs: Math.round(performance.now() - start),
+          message: `API Key is VALID! Note: "${options.modelId}" isn't on your key — click "Fetch Live Models" and pick e.g. "${suggested}".`,
+          modelUsed: suggested
+        };
+      }
+
+      await this.generateCompletion(
+        'Respond with the single word: OK',
+        apiKey,
+        { ...options, maxTokens: 16, jsonMode: false, signal },
+        baseUrl,
+        corsProxyUrl
+      );
+      return {
+        ok: true,
+        latencyMs: Math.round(performance.now() - start),
+        message: `Connected to Google AI Studio (${options.modelId}).`,
+        modelUsed: options.modelId
+      };
+    } finally {
+      cleanup();
+    }
   },
 
   async generateCompletion(prompt, apiKey, options, baseUrl, corsProxyUrl) {
@@ -208,19 +249,24 @@ function createOpenAICompatibleAdapter(id: BYOKProviderId): AIProviderAdapter {
 
     async testConnection(apiKey, options, baseUrl, corsProxyUrl): Promise<ConnectionTestResult> {
       const start = performance.now();
-      await this.generateCompletion(
-        'Reply with OK.',
-        apiKey,
-        { ...options, maxTokens: 16, jsonMode: false },
-        baseUrl,
-        corsProxyUrl
-      );
-      return {
-        ok: true,
-        latencyMs: Math.round(performance.now() - start),
-        message: `Connected to ${meta.shortName} (${options.modelId}).`,
-        modelUsed: options.modelId
-      };
+      const { signal, cleanup } = createTimeoutSignal(12000, options.signal);
+      try {
+        await this.generateCompletion(
+          'Reply with OK.',
+          apiKey,
+          { ...options, maxTokens: 16, jsonMode: false, signal },
+          baseUrl,
+          corsProxyUrl
+        );
+        return {
+          ok: true,
+          latencyMs: Math.round(performance.now() - start),
+          message: `Connected to ${meta.shortName} (${options.modelId}).`,
+          modelUsed: options.modelId
+        };
+      } finally {
+        cleanup();
+      }
     },
 
     async generateCompletion(prompt, apiKey, options, baseUrl, corsProxyUrl) {
