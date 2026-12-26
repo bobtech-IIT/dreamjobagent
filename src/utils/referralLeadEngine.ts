@@ -133,7 +133,8 @@ export function buildTopReferralLeads(params: {
   ];
 
   return blueprints.slice(0, cappedCount).map((b, idx) => {
-    const patterns = buildCorporateEmailPatterns(b.sampleName, domain);
+    const hasRealName = Boolean(params.knownInsiderName && idx === 0);
+    const patterns = hasRealName ? buildCorporateEmailPatterns(params.knownInsiderName!, domain) : [];
     const linkedInSearchUrl = `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(b.searchKeywords)}`;
     const googleExactUrl = `https://www.google.com/search?q=${encodeURIComponent(`site:linkedin.com/in "${company}" "${fn}"`)}`;
 
@@ -142,12 +143,12 @@ export function buildTopReferralLeads(params: {
       rank: idx + 1,
       fitScore: b.fitScore,
       personaRole: b.personaRole,
-      name: b.sampleName,
+      name: hasRealName ? params.knownInsiderName!.trim() : '',
       title: b.title,
       whyBestFit: b.whyBestFit,
-      workEmail: patterns[0].email,
-      emailPattern: patterns[0].pattern,
-      backupEmails: patterns.slice(1, 3).map((p) => p.email),
+      workEmail: hasRealName ? patterns[0].email : '',
+      emailPattern: hasRealName ? patterns[0].pattern : 'first.last',
+      backupEmails: hasRealName ? patterns.slice(1, 3).map((p) => p.email) : [],
       linkedInSearchUrl,
       linkedInProfileUrl: '',
       googleExactUrl,

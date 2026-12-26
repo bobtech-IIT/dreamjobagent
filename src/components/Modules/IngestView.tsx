@@ -65,7 +65,8 @@ export const IngestView: React.FC<IngestViewProps> = ({
     try {
       const checked = await Promise.all(
         items.map(async (lead) => {
-          const res = await verifyEmailDomainMx(lead.workEmail);
+          const checkTarget = lead.workEmail || `verify@${lead.domain}`;
+          const res = await verifyEmailDomainMx(checkTarget);
           return { ...lead, emailStatus: res.status, mxInfo: res.mxInfo };
         })
       );
@@ -294,7 +295,12 @@ export const IngestView: React.FC<IngestViewProps> = ({
             <div>
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#0f2a4a] dark:text-white">
                 <ShieldCheck className="h-4 w-4 text-[#0d9488]" />
-                Top {leads.length} Best-Fit Referrals — {leads[0].company} ({leads[0].role})
+                Top {leads.length} Best-Fit Referrals — {leads[0].company} · {leads[0].role}
+                {leads[0].reqId && (
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono-code text-[11px] font-bold text-[#0f2a4a] border border-slate-200 dark:bg-slate-800 dark:text-teal-300 dark:border-slate-700">
+                    Job ID: {leads[0].reqId}
+                  </span>
+                )}
               </h2>
               <p className="mt-0.5 text-[11px] text-slate-500">
                 1. Click <strong>Find Profile</strong> → 2. Paste real name &amp; <code className="font-mono-code">/in/</code> URL → 3. Only vetted leads export to Excel CRM.
@@ -341,6 +347,7 @@ export const IngestView: React.FC<IngestViewProps> = ({
                       type="text"
                       value={lead.name}
                       onChange={(e) => handleNameEdit(lead.id, e.target.value)}
+                      placeholder="Paste real name from LinkedIn..."
                       className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                     <input
@@ -372,6 +379,7 @@ export const IngestView: React.FC<IngestViewProps> = ({
                       type="email"
                       value={lead.workEmail}
                       onChange={(e) => handleEmailEdit(lead.id, e.target.value)}
+                      placeholder={`Auto-builds @${lead.domain} when name added`}
                       className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono-code text-[11px] text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                     <div className="text-[10px] text-slate-500">{lead.mxInfo || 'Checking mail server...'}</div>

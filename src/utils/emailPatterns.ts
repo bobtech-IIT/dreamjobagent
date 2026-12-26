@@ -173,10 +173,23 @@ export function parseJobUrl(rawUrl: string): {
   try {
     const u = new URL(rawUrl.trim());
     const pathSegs = u.pathname.split('/').filter(Boolean);
-    let company = u.hostname.replace(/^(www|careers|jobs)\./, '').split('.')[0];
+    let company = u.hostname.replace(/^(www|careers|jobs|apply)\./, '').split('.')[0];
     let domain = `${company}.com`;
     let reqId = '';
     let role = '';
+
+    const toTitleCase = (slug: string) =>
+      slug
+        .replace(/[-_]+/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .map((w) => {
+          if (/^(ai|ml|gtm|tv|vp|svp|evp|cfo|cto|ceo|hr|apac|emea|us|uk|in|api|b2b|b2c)$/i.test(w)) {
+            return w.toUpperCase();
+          }
+          return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+        })
+        .join(' ');
 
     if (
       u.hostname.includes('greenhouse.io') ||
@@ -188,20 +201,58 @@ export function parseJobUrl(rawUrl: string): {
         domain = `${pathSegs[0].toLowerCase().replace(/[^a-z0-9]/g, '')}.com`;
       }
       reqId = pathSegs.find((s) => /^\d{5,}$/.test(s) || /^[0-9a-f-]{8,}$/i.test(s)) || '';
+    } else if (u.hostname.includes('jobs.apple.com')) {
+      // Example: /en-us/details/200680912-1936/apple-tv-lead-india
+      company = 'Apple';
+      domain = 'apple.com';
+      const detailsIdx = pathSegs.findIndex((s) => s.toLowerCase() === 'details');
+      if (detailsIdx !== -1) {
+        reqId = pathSegs[detailsIdx + 1] || '';
+        const roleSlug = pathSegs[detailsIdx + 2] || '';
+        if (roleSlug) role = toTitleCase(roleSlug);
+      }
+    } else if (u.hostname.includes('linkedin.com')) {
+      // Example: /jobs/view/director-product-at-microsoft-1234567890
+      const viewSeg = pathSegs.find((s) => s.toLowerCase() === 'view');
+      const idx = viewSeg ? pathSegs.indexOf('view') : -1;
+      const slug = idx !== -1 ? pathSegs[idx + 1] || '' : '';
+      const idMatch = slug.match(/(\d{6,})$/);
+      if (idMatch) reqId = idMatch[1];
+      const cleaned = slug.replace(/-?\d{6,}$/, '');
+      const atSplit = cleaned.split('-at-');
+      if (atSplit.length >= 2) {
+        role = toTitleCase(atSplit[0]);
+        company = toTitleCase(atSplit[atSplit.length - 1]);
+        domain = `${atSplit[atSplit.length - 1].toLowerCase().replace(/[^a-z0-9]/g, '')}.com`;
+      } else if (cleaned && !/^\d+$/.test(cleaned)) {
+        role = toTitleCase(cleaned);
+      }
     } else {
-      domain = u.hostname.replace(/^(www|careers|jobs)\./, '');
+      domain = u.hostname.replace(/^(www|careers|jobs|apply)\./, '');
       company = domain.split('.')[0];
-      const seg = pathSegs.find((s) => /\d{4,}/.test(s)) || '';
-      const m = seg.match(/^(\d{4,})-(.+)$/);
-      if (m) {
-        reqId = m[1];
-        role = m[2].replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-      } else {
-        reqId = seg;
+      const idIdx = pathSegs.findIndex((s) => /\d{4,}/.test(s));
+      if (idIdx !== -1) {
+        const seg = pathSegs[idIdx];
+        // Pure numeric or numeric-numeric ID like "200680912-1936"
+        if (/^\d+(-\d+)?$/.test(seg)) {
+          reqId = seg;
+          const nextSeg = pathSegs[idIdx + 1] || '';
+          if (nextSeg && !/^\d+$/.test(nextSeg)) {
+            role = toTitleCase(nextSeg);
+          }
+        } else {
+          const m = seg.match(/^(\d{4,})-([a-zA-Z].+)$/);
+          if (m) {
+            reqId = m[1];
+            role = toTitleCase(m[2]);
+          } else {
+            reqId = seg;
+          }
+        }
       }
     }
 
-    company = company.replace(/\b\w/g, (c) => c.toUpperCase());
+    company = toTitleCase(company);
     return { company, domain, reqId, role };
   } catch {
     return null;
