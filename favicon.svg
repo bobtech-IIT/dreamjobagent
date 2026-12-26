@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="OMG Agent Favicon — Target Career Roles & Referral Routing">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2a4a"/>
+      <stop offset="100%" stop-color="#134e4a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded app badge -->
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <!-- Outer precision target ring (represents landing the right job) -->
+  <circle cx="30" cy="34" r="18" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="2.5"/>
+  <!-- Stylized envelope / referral dispatch fold -->
+  <path d="M16 26 L30 37 L44 26" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="15" y="24" width="30" height="21" rx="4" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <!-- Upward precision referral arrow piercing top-right (outreach -> hired) -->
+  <path d="M35 28 L49 14 M49 14 L40 14 M49 14 L49 23" fill="none" stroke="url(#accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Signal node dot -->
+  <circle cx="49" cy="14" r="3" fill="#5eead4"/>
+</svg>

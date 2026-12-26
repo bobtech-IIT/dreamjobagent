@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80" role="img" aria-label="OMG AGENT — Jobs. Referrals. Faster.">
+  <defs>
+    <linearGradient id="badgeBgDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#0f2a4a"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8,8)">
+    <rect width="64" height="64" rx="15" fill="url(#badgeBgDark)"/>
+    <circle cx="30" cy="34" r="18" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2.5"/>
+    <rect x="15" y="24" width="30" height="21" rx="4" fill="none" stroke="#ffffff" stroke-width="3"/>
+    <path d="M16 26 L30 37 L44 26" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M35 28 L49 14 M49 14 L40 14 M49 14 L49 23" fill="none" stroke="#99f6e4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="49" cy="14" r="3" fill="#ffffff"/>
+  </g>
+  <text x="86" y="42" font-family="'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif" font-size="31" font-weight="800" letter-spacing="0.04em" fill="#f8fafc">
+    OMG <tspan fill="#2dd4bf">AGENT</tspan>
+  </text>
+  <text x="88" y="61" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" letter-spacing="0.18em" fill="#94a3b8">
+    JOBS. REFERRALS. FASTER.
+  </text>
+</svg>
