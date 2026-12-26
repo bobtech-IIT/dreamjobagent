@@ -5,12 +5,7 @@ export interface ReferralLeadCandidate {
   id: string;
   rank: number;
   fitScore: number;
-  personaRole:
-    | 'Hiring Manager'
-    | 'Functional Peer'
-    | 'Team Lead / Director'
-    | 'Alumni / Warm Connector'
-    | 'Talent Partner';
+  personaRole: 'Hiring Manager' | 'Functional Peer' | 'Director / Lead';
   name: string;
   title: string;
   whyBestFit: string;
@@ -18,15 +13,25 @@ export interface ReferralLeadCandidate {
   emailPattern: string;
   backupEmails: string[];
   linkedInSearchUrl: string;
+  linkedInProfileUrl: string;
   googleExactUrl: string;
   company: string;
   domain: string;
   role: string;
   reqId: string;
-  emailStatus: 'Pattern Estimate' | 'Verified';
+  emailStatus: 'MX Verified' | 'Unverified' | 'Checking...' | 'Verified';
+  mxInfo?: string;
 }
 
-function inferFunctionKeywords(roleTitle: string, jdText: string): string {
+const DISPOSABLE = new Set([
+  'mailinator.com',
+  'guerrillamail.com',
+  '10minutemail.com',
+  'temp-mail.org',
+  'yopmail.com'
+]);
+
+function inferFunction(roleTitle: string, jdText: string): string {
   const hay = `${roleTitle} ${jdText}`.toLowerCase();
   if (/market|growth|brand|gtm|demand|content|seo/.test(hay)) return 'Marketing & Growth';
   if (/product|pm|roadmap/.test(hay)) return 'Product Management';
@@ -40,10 +45,41 @@ function inferFunctionKeywords(roleTitle: string, jdText: string): string {
 }
 
 /**
- * Generates the Top 3 or Top 5 best-fit employee referral targets for any role.
- * - Uses role-specific persona ranking (Hiring Manager, Functional Peer, Team Lead, Alumni Connector, Talent Partner).
- * - Computes official corporate email hypotheses + 1-click official LinkedIn & Google lookup links.
- * - Zero unauthorized scraping/botting — strictly human-in-the-loop.
+ * Real DNS-over-HTTPS MX record verification for the lead's corporate domain.
+ * Checks syntax + disposable list + active mail server (MX) records.
+ */
+export async function verifyEmailDomainMx(email: string): Promise<{
+  status: 'MX Verified' | 'Unverified';
+  mxInfo: string;
+}> {
+  const clean = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+    return { status: 'Unverified', mxInfo: 'Invalid email format' };
+  }
+  const domain = clean.split('@')[1];
+  if (DISPOSABLE.has(domain)) {
+    return { status: 'Unverified', mxInfo: 'Disposable domain blocked' };
+  }
+  try {
+    const res = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=MX`,
+      { headers: { Accept: 'application/dns-json' } }
+    );
+    if (!res.ok) return { status: 'Unverified', mxInfo: 'DNS check unavailable' };
+    const data = (await res.json()) as { Answer?: Array<{ data?: string }> };
+    const answers = (data.Answer || []).map((a) => String(a.data || '')).filter(Boolean);
+    if (answers.length > 0) {
+      return { status: 'MX Verified', mxInfo: `Mail server active (${answers.length} MX)` };
+    }
+    return { status: 'Unverified', mxInfo: 'No MX record found' };
+  } catch {
+    return { status: 'Unverified', mxInfo: 'Network offline — check later' };
+  }
+}
+
+/**
+ * Strictly returns MAX 3 best-fit referral leads per job (1–3 employees).
+ * Why max 3? Submitting 4+ referrals for the exact same role sends a negative signal to hiring teams.
  */
 export function buildTopReferralLeads(params: {
   company: string;
@@ -51,7 +87,7 @@ export function buildTopReferralLeads(params: {
   role: string;
   reqId?: string;
   jdText?: string;
-  count?: 3 | 5;
+  count?: number;
   knownInsiderName?: string;
   knownInsiderTitle?: string;
 }): ReferralLeadCandidate[] {
@@ -59,8 +95,8 @@ export function buildTopReferralLeads(params: {
   const domain = (params.domain || `${company.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`).trim();
   const role = params.role.trim();
   const reqId = (params.reqId || '').trim();
-  const count = params.count ?? 5;
-  const fn = inferFunctionKeywords(role, params.jdText || '');
+  const cappedCount = Math.min(Math.max(params.count ?? 3, 1), 3); // STRICT MAX 3
+  const fn = inferFunction(role, params.jdText || '');
 
   const blueprints: Array<{
     personaRole: ReferralLeadCandidate['personaRole'];
@@ -74,7 +110,7 @@ export function buildTopReferralLeads(params: {
       personaRole: 'Hiring Manager',
       title: params.knownInsiderTitle?.trim() || `Head / VP of ${fn}`,
       fitScore: 96,
-      whyBestFit: `Owns the ${role} headcount directly — strongest decision influence.`,
+      whyBestFit: `Owns the ${role} headcount — strongest direct decision influence.`,
       searchKeywords: `${company} Head OR VP OR Director ${fn}`,
       sampleName: params.knownInsiderName?.trim() || 'Hiring Manager'
     },
@@ -82,37 +118,21 @@ export function buildTopReferralLeads(params: {
       personaRole: 'Functional Peer',
       title: `Senior ${role.split(/\s+/).slice(0, 3).join(' ')}`,
       fitScore: 92,
-      whyBestFit: `Works in the exact same function — fastest & highest referral reply rate.`,
+      whyBestFit: `Same team & domain — fastest referral submission and reply rate.`,
       searchKeywords: `${company} ${role.split(/\s+/).slice(0, 3).join(' ')}`,
       sampleName: 'Peer Referral'
     },
     {
-      personaRole: 'Team Lead / Director',
+      personaRole: 'Director / Lead',
       title: `Director, ${fn}`,
       fitScore: 89,
-      whyBestFit: `Oversees neighboring ${fn} pods and refers internally across teams.`,
+      whyBestFit: `Adjacent ${fn} leader who can vouch internally without overlap.`,
       searchKeywords: `${company} Director ${fn}`,
       sampleName: 'Team Director'
-    },
-    {
-      personaRole: 'Alumni / Warm Connector',
-      title: `${fn} Lead (Shared Network / Alumni)`,
-      fitScore: 85,
-      whyBestFit: `Shared city, alumni, or mutuals turns a cold ask into a warm intro.`,
-      searchKeywords: `${company} ${fn} Lead`,
-      sampleName: 'Warm Connector'
-    },
-    {
-      personaRole: 'Talent Partner',
-      title: `Senior Talent Acquisition — ${fn}`,
-      fitScore: 80,
-      whyBestFit: `Screens the requisition directly — best backup once your referral is submitted.`,
-      searchKeywords: `${company} Recruiter OR "Talent Acquisition" ${fn}`,
-      sampleName: 'Talent Partner'
     }
   ];
 
-  return blueprints.slice(0, count).map((b, idx) => {
+  return blueprints.slice(0, cappedCount).map((b, idx) => {
     const patterns = buildCorporateEmailPatterns(b.sampleName, domain);
     const linkedInSearchUrl = `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(b.searchKeywords)}`;
     const googleExactUrl = `https://www.google.com/search?q=${encodeURIComponent(`site:linkedin.com/in "${company}" "${fn}"`)}`;
@@ -129,19 +149,17 @@ export function buildTopReferralLeads(params: {
       emailPattern: patterns[0].pattern,
       backupEmails: patterns.slice(1, 3).map((p) => p.email),
       linkedInSearchUrl,
+      linkedInProfileUrl: '',
       googleExactUrl,
       company,
       domain,
       role,
       reqId,
-      emailStatus: 'Pattern Estimate'
+      emailStatus: 'Checking...'
     };
   });
 }
 
-/**
- * Recomputes a lead's official corporate email pattern immediately when the candidate enters a real employee name.
- */
 export function updateLeadWithRealName(
   lead: ReferralLeadCandidate,
   realName: string
@@ -161,9 +179,6 @@ export function updateLeadWithRealName(
   };
 }
 
-/**
- * Converts a ranked referral lead into a standardized 14-column CRM contact ready for Excel export.
- */
 export function leadToCrmContact(
   lead: ReferralLeadCandidate,
   candidateEmail: string
@@ -177,14 +192,14 @@ export function leadToCrmContact(
     title: `${lead.title} · ${lead.fitScore}% Fit (${lead.personaRole})`,
     location: 'Company HQ / Remote',
     mutuals: 0,
-    status: lead.rank <= 3 ? 'Top Shortlist' : 'Backup',
+    status: 'Top Shortlist',
     role: `${lead.role}${lead.reqId ? ` (${lead.reqId})` : ''}`,
     asked: 'No',
-    msgA: `Hi ${first} — noticed your work as ${lead.title} at ${lead.company}. Quick gut-check on the ${lead.role} team before I apply — is there any specific focus area they're prioritizing right now?`,
+    msgA: `Hi ${first} — noticed your work as ${lead.title} at ${lead.company}. Quick gut-check on the ${lead.role} team before I apply — what's the top priority for this role?`,
     msgB: `Thanks ${first}! Role: ${lead.role}${reqPart} | Email: ${candidateEmail} | Happy to share my 1-page CV if you're open to referring me.`,
     email: lead.workEmail,
     jobLink: '',
-    profileUrl: lead.linkedInSearchUrl,
-    response: lead.whyBestFit
+    profileUrl: lead.linkedInProfileUrl.trim() || lead.linkedInSearchUrl,
+    response: `${lead.emailStatus} · ${lead.whyBestFit}`
   };
 }

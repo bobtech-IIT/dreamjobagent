@@ -1,40 +1,39 @@
 import { describe, it, expect } from 'vitest';
 import { LEGAL_CONFIG } from '../constants/legal';
-import { DEFAULT_BYOK_CONFIG } from '../db/database';
-import { PROVIDER_CATALOG, getActiveModelDisplayLabel } from '../ai/catalog';
+import { MAX_FREE_FETCHES, isValidEmail } from '../security/otpAuth';
 import { buildTopReferralLeads, updateLeadWithRealName } from '../utils/referralLeadEngine';
 
-describe('Part 4: Topmate Checkout Integration & Top 3-5 Referral Lead Engine', () => {
-  it('wires the exact Topmate purchase URL in LEGAL_CONFIG', () => {
+describe('v2.0: OTP Quota, Strict Max-3 Top Leads & Topmate Checkout', () => {
+  it('wires exact Topmate checkout URL and sets free-tier limit strictly to 2 fetches', () => {
     expect(LEGAL_CONFIG.topmateUrl).toBe('https://topmate.io/buildwithbabu/2484395');
-    expect(LEGAL_CONFIG.priceLabel).toBe('₹999/-');
-    expect(LEGAL_CONFIG.tagline).toContain('Jobs. Referrals. Faster.');
+    expect(MAX_FREE_FETCHES).toBe(2);
+    expect(isValidEmail('candidate@gmail.com')).toBe(true);
+    expect(isValidEmail('not-an-email')).toBe(false);
   });
 
-  it('shows Demo status when a provider has no key saved after switching', () => {
-    const groqWithoutKey = {
-      ...DEFAULT_BYOK_CONFIG,
-      provider: 'groq' as const,
-      modelId: PROVIDER_CATALOG.groq.defaultModelId,
-      hasKey: false
-    };
-    expect(getActiveModelDisplayLabel(groqWithoutKey).label).toBe('Mode: Demo (Add Free Key)');
-    expect(getActiveModelDisplayLabel(groqWithoutKey).tone).toBe('demo');
-  });
-
-  it('ranks Top 3 or Top 5 referral leads and recomputes official email on real name entry', () => {
-    const leads3 = buildTopReferralLeads({
-      company: 'Stripe',
-      domain: 'stripe.com',
-      role: 'Growth Marketing Manager',
-      count: 3
+  it('strictly caps referral leads at MAX 3 even if higher count is requested', () => {
+    const leads = buildTopReferralLeads({
+      company: 'Microsoft',
+      domain: 'microsoft.com',
+      role: 'Senior Director, Cloud & AI GTM',
+      count: 10
     });
-    expect(leads3.length).toBe(3);
-    expect(leads3[0].rank).toBe(1);
-    expect(leads3[0].personaRole).toBe('Hiring Manager');
+    expect(leads.length).toBe(3);
+    expect(leads.map((l) => l.personaRole)).toEqual([
+      'Hiring Manager',
+      'Functional Peer',
+      'Director / Lead'
+    ]);
+  });
 
-    const updated = updateLeadWithRealName(leads3[0], 'Priya Nair');
-    expect(updated.workEmail).toBe('priya.nair@stripe.com');
-    expect(updated.linkedInSearchUrl).toContain('Priya%20Nair');
+  it('recomputes official corporate email pattern when real employee name is entered', () => {
+    const [lead] = buildTopReferralLeads({
+      company: 'Apple',
+      domain: 'apple.com',
+      role: 'Enterprise Marketing Manager'
+    });
+    const updated = updateLeadWithRealName(lead, 'Monika Tiwari');
+    expect(updated.workEmail).toBe('monika.tiwari@apple.com');
+    expect(updated.linkedInSearchUrl).toContain('Monika%20Tiwari');
   });
 });

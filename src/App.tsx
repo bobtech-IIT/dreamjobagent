@@ -3,6 +3,7 @@ import { Header } from './components/Layout/Header';
 import { Footer } from './components/Layout/Footer';
 import { OnboardingModal } from './components/Legal/OnboardingModal';
 import { LegalPages } from './components/Legal/LegalPages';
+import { PaywallModal } from './components/Legal/PaywallModal';
 import { SettingsView } from './components/BYOK/SettingsView';
 import { QuickStartDrawer } from './components/BYOK/QuickStartDrawer';
 import { DashboardView } from './components/Modules/DashboardView';
@@ -10,6 +11,13 @@ import { IngestView } from './components/Modules/IngestView';
 import { LinkedInCrmView } from './components/Modules/LinkedInCrmView';
 import { SentLogView } from './components/Modules/SentLogView';
 import { HomeLoginScreen } from './components/Auth/HomeLoginScreen';
+import {
+  getOtpSession,
+  signOutOtpSession,
+  consumeFreeFetchQuota,
+  activateProSession,
+  type OtpSession
+} from './security/otpAuth';
 import {
   db,
   DEFAULT_BYOK_CONFIG,
@@ -69,12 +77,13 @@ export default function App() {
   const [profile, setProfile] = useState<CandidateProfile>(DEFAULT_PROFILE);
   const [bridge, setBridge] = useState<GmailBridgeConfig>({ url: '', secret: '' });
   const [license, setLicense] = useState<LicenseState>(DEFAULT_LICENSE);
+  const [session, setSession] = useState<OtpSession | null>(null);
   const [records, setRecords] = useState<SentRecord[]>([]);
   const [contacts, setContacts] = useState<LinkedInContact[]>([]);
   const [inspectId, setInspectId] = useState<string | null>(null);
   const [quickStartOpen, setQuickStartOpen] = useState(false);
+  const [paywallOpen, setPaywallOpen] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
-  const [enteredApp, setEnteredApp] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'warn' | 'err' } | null>(null);
 
@@ -101,13 +110,14 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
-      const [savedByok, savedLic, savedDark, savedProf, savedBridge, dbRecs, dbContacts] =
+      const [savedByok, savedLic, savedDark, savedProf, savedBridge, savedSession, dbRecs, dbContacts] =
         await Promise.all([
           getKv<BYOKConfig>('byok_config', DEFAULT_BYOK_CONFIG),
           getKv<LicenseState>('license_state', DEFAULT_LICENSE),
           getKv<boolean>('dark_mode', false),
           getKv<CandidateProfile>('candidate_profile', DEFAULT_PROFILE),
           loadGmailBridge(),
+          getOtpSession(),
           db.sentRecords.orderBy('createdAt').reverse().toArray(),
           db.contacts.toArray()
         ]);
@@ -129,6 +139,7 @@ export default function App() {
       setDarkMode(savedDark);
       setProfile(savedProf);
       setBridge(savedBridge);
+      setSession(savedSession);
       setRecords(initialRecs);
       setContacts(initialContacts);
       setHydrated(true);
@@ -169,8 +180,8 @@ export default function App() {
     setRecords((prev) => prev.map((r) => (r.id === id ? updated : r)));
     notify(
       updated.status === 'dropped'
-        ? `${updated.company}: 3 bounces hit — switched to LinkedIn-Only fallback.`
-        : `${updated.company}: promoted Try #${updated.attempts} (${updated.activeEmail}).`,
+        ? `${updated.company}: 3 bounces hit — switched to LinkedIn fallback.`
+        : `${updated.company}: Try #${updated.attempts} (${updated.activeEmail}).`,
       updated.status === 'dropped' ? 'err' : 'warn'
     );
   };
@@ -252,7 +263,6 @@ export default function App() {
     notify(`Exported ${contacts.length} contacts in 14-column .xlsx format.`, 'ok');
   };
 
-  // Clear stale encrypted key fields whenever switching to a different provider (prevents HTTP 401 key mismatch)
   const handleQuickStartSelect = async (providerId: BYOKProviderId) => {
     const meta = PROVIDER_CATALOG[providerId];
     const switchingProvider = providerId !== byok.provider;
@@ -273,7 +283,7 @@ export default function App() {
     };
     await handleSaveByok(next);
     navigate('settings');
-    notify(`Switched provider to ${meta.shortName}. Paste your free API key to activate.`, 'ok');
+    notify(`Switched provider to ${meta.shortName}. Paste your key to activate.`, 'ok');
   };
 
   const handleOnboardingAck = async (mode: 'demo' | 'setup') => {
@@ -292,7 +302,36 @@ export default function App() {
     };
     setLicense(updated);
     await setKv('license_state', updated);
-    notify('Pre-checkout BYOK consent recorded locally.', 'ok');
+    notify('Consent recorded locally.', 'ok');
+  };
+
+  const handleConsumeFetch = async (): Promise<boolean> => {
+    if (!session) return false;
+    const res = await consumeFreeFetchQuota(session);
+    setSession(res.session);
+    if (!res.allowed) {
+      setPaywallOpen(true);
+      notify('Free limit reached (2/2). Upgrade to ₹999 Lifetime for unlimited searches.', 'warn');
+      return false;
+    }
+    return true;
+  };
+
+  const handleActivateKey = async (key: string) => {
+    if (!session) return { ok: false, error: 'Sign in first.' };
+    const res = await activateProSession(session, key);
+    if (res.ok && res.session) {
+      setSession(res.session);
+      notify('Lifetime Pro unlocked! Unlimited Top-3 referral searches active.', 'ok');
+    }
+    return { ok: res.ok, error: res.error };
+  };
+
+  const handleSignOut = async () => {
+    await signOutOtpSession();
+    setSession(null);
+    navigate('dashboard');
+    notify('Signed out cleanly.', 'ok');
   };
 
   const handleWipeAllData = async () => {
@@ -302,40 +341,65 @@ export default function App() {
     setByok(DEFAULT_BYOK_CONFIG);
     setProfile(DEFAULT_PROFILE);
     setBridge({ url: '', secret: '' });
+    setSession(null);
     setRecords(freshRecs);
     setContacts(freshContacts);
     setLicense({ ...DEFAULT_LICENSE, onboardingDismissed: false });
-    notify('IndexedDB & encrypted keys wiped — showing clean demo defaults.', 'ok');
+    notify('All local data & keys wiped cleanly.', 'ok');
     navigate('dashboard');
   };
 
   const shortlistCount = contacts.filter((c) => c.status === 'Top Shortlist').length;
   const isLegalRoute = ['about', 'privacy', 'terms', 'refund', 'checkout'].includes(view);
 
-  if (hydrated && !enteredApp && view === 'dashboard') {
+  if (!hydrated) return null;
+
+  // MANDATORY LOGIN GATE: Main app & Setup Guide PDF are strictly inaccessible before Email OTP verification.
+  if (!session && !isLegalRoute) {
     return (
       <HomeLoginScreen
-        onEnterApp={(target = 'dashboard') => {
-          setEnteredApp(true);
-          navigate(target);
+        onAuthenticated={(newSession) => {
+          setSession(newSession);
+          navigate('ingest');
+          notify(`Welcome, ${newSession.email}! You have ${Math.max(0, newSession.maxFreeFetches - newSession.freeFetchesUsed)} free referral searches.`, 'ok');
         }}
-        onNavigate={(next) => {
-          setEnteredApp(true);
-          navigate(next);
-        }}
+        onNavigateLegal={navigate}
       />
     );
   }
+
+  // Signed-out legal view (clean minimal layout, no app chrome or Setup Guide leak)
+  if (!session && isLegalRoute) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#f8fafc] text-[#1e293b] dark:bg-[#0b1120] dark:text-slate-100">
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6">
+          <LegalPages
+            view={view as 'about' | 'privacy' | 'terms' | 'refund' | 'checkout'}
+            license={license}
+            onBack={() => navigate('dashboard')}
+            onNavigate={navigate}
+            onWipeAllData={handleWipeAllData}
+            onRecordCheckoutConsent={handleRecordConsent}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  const activeSession = session!;
+  const freeRemaining = Math.max(0, activeSession.maxFreeFetches - activeSession.freeFetchesUsed);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f8fafc] text-[#1e293b] dark:bg-[#0b1120] dark:text-slate-100">
       <Header
         activeView={view}
         onNavigate={navigate}
-        byok={byok}
+        session={activeSession}
         darkMode={darkMode}
         onToggleDark={handleToggleDark}
         onExportXlsx={handleExportXlsx}
+        onOpenPaywall={() => setPaywallOpen(true)}
+        onSignOut={handleSignOut}
         sentCount={records.length}
         shortlistCount={shortlistCount}
       />
@@ -366,6 +430,9 @@ export default function App() {
           <IngestView
             profile={profile}
             byok={byok}
+            freeRemaining={freeRemaining}
+            isPro={activeSession.plan === 'pro'}
+            onConsumeFetch={handleConsumeFetch}
             onAddRecords={handleAddRecords}
             onBulkSaveContacts={handleBulkImportContacts}
             onNotify={notify}
@@ -402,10 +469,7 @@ export default function App() {
             darkMode={darkMode}
             onNavigate={navigate}
             onLoadPublicRepoBatch={handleLoadPublicRepoBatch}
-            onOpenHome={() => {
-              setEnteredApp(false);
-              navigate('dashboard');
-            }}
+            onOpenHome={handleSignOut}
             loadingSample={loadingSample}
           />
         )}
@@ -420,6 +484,15 @@ export default function App() {
         open={quickStartOpen}
         onClose={() => setQuickStartOpen(false)}
         onSelectProvider={handleQuickStartSelect}
+      />
+
+      <PaywallModal
+        open={paywallOpen}
+        email={activeSession.email}
+        used={activeSession.freeFetchesUsed}
+        max={activeSession.maxFreeFetches}
+        onClose={() => setPaywallOpen(false)}
+        onActivateKey={handleActivateKey}
       />
 
       {hydrated && (

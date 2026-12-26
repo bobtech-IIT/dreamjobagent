@@ -3,321 +3,422 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
-  FileDown,
-  FileInput,
-  Users,
-  RotateCw,
-  FileBadge,
-  Send,
-  Table2,
+  Mail,
+  ShieldCheck,
+  Lock,
   Pause,
   Play,
-  ShoppingBag,
-  Sparkles,
+  Gift,
   GraduationCap,
   Briefcase,
-  Crown
+  Crown,
+  FileInput,
+  Users,
+  MailCheck,
+  Table2
 } from 'lucide-react';
 import { OmgLogo } from '../Brand/OmgLogo';
 import { LEGAL_CONFIG } from '../../constants/legal';
+import { requestEmailOtp, verifyEmailOtp, type OtpSession } from '../../security/otpAuth';
+import { ExitIntentModal } from './ExitIntentModal';
 import type { AppView } from '../../types';
 
 interface HomeLoginScreenProps {
-  onEnterApp: (target?: AppView) => void;
-  onNavigate: (view: AppView) => void;
+  onAuthenticated: (session: OtpSession) => void;
+  onNavigateLegal: (view: AppView) => void;
 }
 
-const SLIDES = [
+const WORKFLOW_STEPS = [
   {
-    stage: 'Stage 1',
-    title: 'Paste Job',
-    headline: 'Drop any JD or job URL.',
-    summary: 'Instantly reads role, company, and Job ID — even before you apply.',
-    metric: 'Pre-Apply',
+    step: 'Step 1',
+    title: 'Paste Job URL or JD',
+    detail: 'Drop a Microsoft, Apple, Google, or any company role URL / JD — even before applying.',
+    tag: 'Pre-Apply',
     icon: FileInput
   },
   {
-    stage: 'Stage 2',
-    title: 'Top 3–5 Leads',
-    headline: 'Know exactly who to ask.',
-    summary: 'Picks the top 3 or 5 best-fit employees out of hundreds at that company.',
-    metric: 'Best-Fit Ranked',
+    step: 'Step 2',
+    title: 'Pinpoint Top 3 Employees',
+    detail: 'Strict max 3 best-fit referral leads per job (Hiring Manager, Peer, Director) so referrals never clash.',
+    tag: 'Max 3 / Role',
     icon: Users
   },
   {
-    stage: 'Stage 3',
-    title: 'Bounce Loop',
-    headline: 'Official work emails + backups.',
-    summary: 'Computes corporate email patterns with 3 retries & LinkedIn backup.',
-    metric: '3 retries + backup',
-    icon: RotateCw
+    step: 'Step 3',
+    title: 'MX-Verified Email & LinkedIn ID',
+    detail: 'Live DNS MX verification checks every corporate mail server alongside 1-click LinkedIn profile lookup.',
+    tag: 'Bounce Loop',
+    icon: MailCheck
   },
   {
-    stage: 'Stage 4',
-    title: 'LinkedIn ID',
-    headline: '1-click jump to the real profile.',
-    summary: 'Opens official LinkedIn profile lookups safely — zero scraping.',
-    metric: '1-Click Safe',
-    icon: FileBadge
-  },
-  {
-    stage: 'Stage 5',
-    title: 'Excel Sheet',
-    headline: 'Ready-to-use referral list.',
-    summary: 'Exports Name, Title, Email, LinkedIn ID & notes straight to .xlsx.',
-    metric: 'Instant .xlsx',
-    icon: Send
-  },
-  {
-    stage: 'Stage 6',
-    title: 'CRM',
-    headline: 'Track every referral & reply.',
-    summary: 'Keep every follow-up organized across Excel & Google Sheets.',
-    metric: 'Phase 2: CV Match',
+    step: 'Step 4',
+    title: 'Export Clean Excel CRM',
+    detail: 'Every vetted lead syncs into a clean CRM spreadsheet ready for direct, high-reply outreach.',
+    tag: 'CRM Ready',
     icon: Table2
   }
 ];
 
 export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
-  onEnterApp,
-  onNavigate
+  onAuthenticated,
+  onNavigateLegal
 }) => {
-  const [activeSlide, setActiveSlide] = useState(0);
+  const [stepIdx, setStepIdx] = useState(0);
   const [playing, setPlaying] = useState(true);
 
+  const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [previewOtp, setPreviewOtp] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const [exitOpen, setExitOpen] = useState(false);
+  const [exitShownOnce, setExitShownOnce] = useState(false);
+
+  // Slow step-by-step auto showcase (5s per step)
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % SLIDES.length);
-    }, 3500);
-    return () => window.clearInterval(timer);
+    const t = window.setInterval(() => {
+      setStepIdx((prev) => (prev + 1) % WORKFLOW_STEPS.length);
+    }, 5000);
+    return () => window.clearInterval(t);
   }, [playing]);
 
-  const current = SLIDES[activeSlide];
-  const SlideIcon = current.icon;
+  // Desktop exit-intent popup (fires once when cursor leaves viewport top)
+  useEffect(() => {
+    const onLeave = (e: MouseEvent) => {
+      if (!exitShownOnce && e.clientY <= 4) {
+        setExitShownOnce(true);
+        setExitOpen(true);
+      }
+    };
+    document.addEventListener('mouseleave', onLeave);
+    return () => document.removeEventListener('mouseleave', onLeave);
+  }, [exitShownOnce]);
+
+  const handleSendOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await requestEmailOtp(email);
+      if (!res.ok) {
+        setErrorMsg(res.message);
+        return;
+      }
+      setOtpSent(true);
+      setStatusMsg(res.message);
+      setPreviewOtp(res.previewOtp || null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg('');
+    try {
+      const res = await verifyEmailOtp(email, otp);
+      if (!res.ok || !res.session) {
+        setErrorMsg(res.error || 'OTP verification failed.');
+        return;
+      }
+      onAuthenticated(res.session);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const active = WORKFLOW_STEPS[stepIdx];
+  const StepIcon = active.icon;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fafc] text-[#1e293b] dark:bg-[#0b1120] dark:text-slate-100">
-      {/* Compact Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
+      {/* Clean Enterprise Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
           <OmgLogo size="sm" showMission />
           <div className="flex items-center gap-2">
-            <a
-              href="./OMG-Agent-Setup-Guide.pdf"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#0f2a4a] hover:border-[#0d9488] sm:inline-flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            >
-              <FileDown className="h-3.5 w-3.5 text-[#0d9488]" /> Setup Guide
-            </a>
             <button
               type="button"
-              onClick={() => onNavigate('checkout')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f2a4a] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1a3f6b] dark:bg-[#0d9488]"
+              onClick={() => setExitOpen(true)}
+              className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0d9488] sm:inline-flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              <ShoppingBag className="h-3.5 w-3.5" /> Get ₹999
+              <Gift className="h-3.5 w-3.5 text-[#0d9488]" /> Free Guide &amp; Coupon
             </button>
+            <a
+              href={LEGAL_CONFIG.topmateUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f2a4a] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1a3f6b] dark:bg-[#0d9488]"
+            >
+              Get Lifetime — ₹999
+            </a>
           </div>
         </div>
       </header>
 
-      {/* Main Hero */}
+      {/* Main Content */}
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-8 sm:px-6 lg:py-12 space-y-12">
-        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          {/* Left Copy */}
-          <div className="space-y-5 lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-bold text-teal-900 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
-              <Sparkles className="h-3.5 w-3.5 text-[#0d9488]" />
-              Use any API Key · Own Forever (₹999 One-Time)
+        <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          {/* Left: High-Contrast Value Proposition */}
+          <div className="space-y-5 lg:col-span-7">
+            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-[#0f2a4a] shadow-2xs dark:border-slate-700 dark:bg-slate-900 dark:text-teal-300">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0d9488]" />
+              2 Free Fetches After Sign-In · Use any API Key
             </div>
 
-            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-[#0f2a4a] sm:text-5xl dark:text-white">
-              200+ Applications. Zero Replies.{' '}
-              <span className="text-[#0d9488]">Get Referred Instead.</span>
+            <h1 className="text-3xl font-extrabold leading-[1.12] tracking-tight text-[#0f2a4a] sm:text-5xl dark:text-white">
+              Stop Applying Blindly.{' '}
+              <span className="text-[#0d9488]">Find the Top 3 Employees</span> Who Can Actually Refer You.
             </h1>
 
             <p className="max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300">
-              Stop disappearing inside the ATS black hole. Paste any job to find the <strong>Top 3–5 best-fit employees</strong>, get their <strong>Email + LinkedIn ID</strong>, and export your ready-to-use <strong>Excel CRM</strong>.
+              Applying to Apple, Microsoft, or Google with 50,000+ employees? OMG Agent reads the role, identifies the <strong>exact max 3 best-fit referral leads</strong>, checks their mail servers live (MX), and builds your ready-to-use <strong>CRM</strong>.
             </p>
 
-            {/* Who it's for */}
-            <div className="flex flex-wrap gap-2 text-xs font-bold">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[#0f2a4a] shadow-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            {/* Target Audience */}
+            <div className="flex flex-wrap gap-2 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[#0f2a4a] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                 <GraduationCap className="h-3.5 w-3.5 text-[#0d9488]" /> Freshers
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[#0f2a4a] shadow-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[#0f2a4a] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                 <Briefcase className="h-3.5 w-3.5 text-[#0d9488]" /> Mid-Career
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[#0f2a4a] shadow-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[#0f2a4a] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                 <Crown className="h-3.5 w-3.5 text-[#0d9488]" /> Senior Leaders
               </span>
             </div>
 
-            {/* Founder Credibility Line */}
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs leading-relaxed text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-amber-200">
-              <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            {/* Founder Credibility */}
+            <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-700 shadow-2xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+              <Award className="mt-0.5 h-4 w-4 shrink-0 text-[#0d9488]" />
               <span>
-                <strong>Built by someone in senior leadership for 20 years, an IIT alumnus</strong>, who knows this exact technique — <strong>tried and tested</strong>.
+                <strong className="text-[#0f2a4a] dark:text-white">Built by someone in senior leadership for 20 years, an IIT alumnus</strong>, using the exact referral playbook — tried and tested.
               </span>
             </div>
 
-            {/* Primary CTAs */}
-            <div className="flex flex-wrap gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => onEnterApp('dashboard')}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0d9488] px-6 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-teal-600/20 hover:bg-[#0f766e] transition"
-              >
-                Enter App (Free Demo) <ArrowRight className="h-4 w-4" />
-              </button>
-              <a
-                href={LEGAL_CONFIG.topmateUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0f2a4a] px-6 py-3.5 text-sm font-extrabold text-white hover:bg-[#1a3f6b] transition"
-              >
-                Buy Lifetime — ₹999
-              </a>
-            </div>
-            <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-[#0d9488]" /> Zero monthly fees</span>
-              <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-[#0d9488]" /> 100% private &amp; local</span>
-              <a href="./OMG-Agent-Setup-Guide.pdf" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#0d9488] underline-offset-2 hover:underline">
-                <FileDown className="h-3.5 w-3.5" /> Download 2-Page Setup Guide (PDF)
-              </a>
-            </div>
-          </div>
-
-          {/* Right Hero Visual */}
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#0f2a4a] shadow-2xl dark:border-slate-700">
+            {/* Hero Showcase Image */}
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#0f2a4a] shadow-xl dark:border-slate-700">
               <img
                 src="./omg-hero-showcase.jpg"
-                alt="From ignored resumes to warm referrals with OMG Agent"
+                alt="OMG Agent Top 3 Referral Lead Intelligence preview"
                 className="h-auto w-full object-cover"
               />
             </div>
           </div>
+
+          {/* Right: Mandatory Email OTP Login Card */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-900 border border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800">
+                  <Lock className="h-3 w-3" /> Verified Access
+                </span>
+                <span className="text-[11px] font-semibold text-slate-500">Free: 2 Fetches</span>
+              </div>
+
+              <h2 className="mt-3 text-xl font-extrabold text-[#0f2a4a] dark:text-white">
+                Sign In with Email OTP
+              </h2>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                Enter your email to unlock the workspace &amp; your gated <strong>2-page Setup Guide PDF</strong>.
+              </p>
+
+              {!otpSent ? (
+                <form onSubmit={handleSendOtp} className="mt-5 space-y-3">
+                  <div>
+                    <label htmlFor="otp-email" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Work or Personal Email
+                    </label>
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        id="otp-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@gmail.com"
+                        required
+                        className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      />
+                    </div>
+                  </div>
+
+                  {errorMsg && (
+                    <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-4 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#0f766e] disabled:opacity-60 transition"
+                  >
+                    {busy ? 'Sending OTP...' : 'Send 6-Digit OTP'} <ArrowRight className="h-4 w-4" />
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyOtp} className="mt-5 space-y-3">
+                  <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs text-teal-950 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200">
+                    {statusMsg}
+                    {previewOtp && (
+                      <div className="mt-2 flex items-center justify-between rounded-lg bg-white px-3 py-1.5 font-mono-code text-sm font-extrabold text-[#0f2a4a] border border-teal-200 dark:bg-slate-900 dark:text-teal-300">
+                        <span>Preview Code: {previewOtp}</span>
+                        <button
+                          type="button"
+                          onClick={() => setOtp(previewOtp)}
+                          className="text-[10px] font-sans font-bold text-[#0d9488] underline"
+                        >
+                          Autofill
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="otp-code" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
+                      Enter 6-Digit OTP
+                    </label>
+                    <input
+                      id="otp-code"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="123456"
+                      required
+                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-center font-mono-code text-lg font-extrabold tracking-[0.4em] text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                  </div>
+
+                  {errorMsg && (
+                    <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                      {errorMsg}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={busy || otp.length !== 6}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0f2a4a] px-4 py-3 text-sm font-extrabold text-white hover:bg-[#1a3f6b] disabled:opacity-50"
+                  >
+                    {busy ? 'Verifying...' : 'Verify & Enter Workspace'} <ArrowRight className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(false);
+                      setOtp('');
+                      setErrorMsg('');
+                      setPreviewOtp(null);
+                    }}
+                    className="w-full text-center text-xs font-semibold text-slate-500 hover:text-[#0d9488]"
+                  >
+                    Use a different email
+                  </button>
+                </form>
+              )}
+
+              <ul className="mt-5 space-y-2 border-t border-slate-200 pt-4 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-[#0d9488]" /> <strong>2 free fetches</strong> included — upgrade only if you love it</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-[#0d9488]" /> Setup Guide PDF unlocks immediately after login</li>
+                <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-[#0d9488]" /> Zero monthly fees — ₹999 lifetime on Topmate</li>
+              </ul>
+            </div>
+          </aside>
         </section>
 
-        {/* Auto-Navigating Stage 1 to Stage 6 Slider */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        {/* Slow Step-by-Step Showcase */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
-              <h2 className="text-lg font-extrabold text-[#0f2a4a] sm:text-xl dark:text-white">
-                How You Land Your Dream Job — Stage 1 to Stage 6
+              <h2 className="text-lg font-extrabold text-[#0f2a4a] dark:text-white">
+                How OMG Agent Works (Step-by-Step)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Short, clear, repeatable. Click any stage or sit back and watch.
+                Preview the exact workflow you unlock right after login.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setPlaying((p) => !p)}
-              aria-label={playing ? 'Pause stage slider' : 'Play stage slider'}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0f2a4a] hover:border-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#0f2a4a] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
               {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              {playing ? 'Auto' : 'Paused'}
+              {playing ? 'Auto-Playing' : 'Paused'}
             </button>
           </div>
 
-          {/* Stage Selector Pills */}
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 mb-5">
-            {SLIDES.map((s, idx) => {
-              const active = idx === activeSlide;
-              return (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 mb-5">
+            {WORKFLOW_STEPS.map((s, idx) => (
+              <button
+                key={s.step}
+                type="button"
+                onClick={() => setStepIdx(idx)}
+                className={`rounded-xl border p-3 text-left transition ${
+                  idx === stepIdx
+                    ? 'border-[#0d9488] bg-[#0f2a4a] text-white dark:bg-[#0d9488]'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-[#0d9488] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'
+                }`}
+              >
+                <div className={`text-[10px] font-bold uppercase ${idx === stepIdx ? 'text-teal-300 dark:text-white' : 'text-[#0d9488]'}`}>
+                  {s.step}
+                </div>
+                <div className="mt-0.5 text-xs font-extrabold">{s.title}</div>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-gradient-to-br from-[#0f2a4a] to-[#134e4a] p-6 text-white sm:flex-row sm:items-center">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-teal-200">
+                <StepIcon className="h-3.5 w-3.5" /> {active.step} · {active.tag}
+              </div>
+              <h3 className="text-xl font-extrabold sm:text-2xl">{active.title}</h3>
+              <p className="max-w-xl text-sm text-slate-200">{active.detail}</p>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              {WORKFLOW_STEPS.map((_, idx) => (
                 <button
-                  key={s.stage}
+                  key={idx}
                   type="button"
-                  onClick={() => setActiveSlide(idx)}
-                  className={`rounded-xl border px-2 py-2 text-center transition ${
-                    active
-                      ? 'border-[#0d9488] bg-[#0f2a4a] text-white shadow-sm dark:bg-[#0d9488]'
-                      : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-[#0d9488] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'
+                  aria-label={`Jump to step ${idx + 1}`}
+                  onClick={() => setStepIdx(idx)}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === stepIdx ? 'w-7 bg-teal-300' : 'w-2 bg-white/35'
                   }`}
-                >
-                  <div className={`text-[10px] font-bold uppercase ${active ? 'text-teal-300 dark:text-white' : 'text-[#0d9488]'}`}>
-                    {s.stage}
-                  </div>
-                  <div className="mt-0.5 truncate text-xs font-extrabold">{s.title}</div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Active Slide Card */}
-          <div className="grid grid-cols-1 items-center gap-6 rounded-2xl bg-gradient-to-br from-[#0f2a4a] to-[#134e4a] p-6 text-white sm:grid-cols-12 sm:p-8">
-            <div className="space-y-3 sm:col-span-8">
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-teal-200">
-                <SlideIcon className="h-3.5 w-3.5" /> {current.stage} · {current.title}
-              </div>
-              <h3 className="text-2xl font-extrabold sm:text-3xl">{current.headline}</h3>
-              <p className="max-w-lg text-sm text-slate-200">{current.summary}</p>
+                />
+              ))}
             </div>
-            <div className="flex flex-col items-start gap-3 sm:col-span-4 sm:items-end">
-              <div className="rounded-2xl border border-white/20 bg-white/10 px-5 py-4 backdrop-blur-xs text-center sm:text-right">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-teal-200">Outcome</div>
-                <div className="mt-1 text-xl font-extrabold text-white">{current.metric}</div>
-              </div>
-              <div className="flex gap-1.5">
-                {SLIDES.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    aria-label={`Go to Stage ${idx + 1}`}
-                    onClick={() => setActiveSlide(idx)}
-                    className={`h-2 rounded-full transition-all ${
-                      idx === activeSlide ? 'w-7 bg-teal-300' : 'w-2 bg-white/35 hover:bg-white/60'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bottom Simple Trust Row */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-lg font-extrabold text-[#0d9488]">Bounce Loop</div>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              3 smart email retries, then instant LinkedIn backup. Zero dead ends.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-lg font-extrabold text-[#0d9488]">Top 3–5 Leads</div>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Pinpoints the best-fit employees to refer you — even before you apply.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <div className="text-lg font-extrabold text-[#0d9488]">CRM</div>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Every contact, reply, and follow-up synced cleanly with Excel &amp; Sheets.
-            </p>
           </div>
         </section>
       </main>
 
-      {/* Clean Concise Footer */}
+      {/* Clean Footer (NO Setup Guide PDF on public homepage!) */}
       <footer className="border-t border-slate-200 bg-white py-4 dark:border-slate-800 dark:bg-slate-950">
         <div className="mx-auto flex max-w-[1280px] flex-col items-center justify-between gap-2 px-4 text-xs text-slate-600 sm:flex-row sm:px-6 dark:text-slate-400">
-          <div>
+          <span>
             <strong className="text-[#0f2a4a] dark:text-white">OMG Agent © 2026</strong> •{' '}
             <strong className="text-[#0d9488]">Use any API Key</strong>
-          </div>
+          </span>
           <div className="flex flex-wrap items-center gap-4 font-medium">
-            <a href="./OMG-Agent-Setup-Guide.pdf" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0d9488] hover:underline">
-              Setup Guide (PDF)
-            </a>
-            <button type="button" onClick={() => onNavigate('about')} className="hover:text-[#0d9488]">About</button>
-            <button type="button" onClick={() => onNavigate('privacy')} className="hover:text-[#0d9488]">Privacy</button>
-            <button type="button" onClick={() => onNavigate('terms')} className="hover:text-[#0d9488]">Terms</button>
+            <button type="button" onClick={() => onNavigateLegal('about')} className="hover:text-[#0d9488]">About</button>
+            <button type="button" onClick={() => onNavigateLegal('privacy')} className="hover:text-[#0d9488]">Privacy</button>
+            <button type="button" onClick={() => onNavigateLegal('terms')} className="hover:text-[#0d9488]">Terms</button>
+            <button type="button" onClick={() => onNavigateLegal('refund')} className="hover:text-[#0d9488]">Refund</button>
           </div>
         </div>
       </footer>
+
+      <ExitIntentModal open={exitOpen} onClose={() => setExitOpen(false)} />
     </div>
   );
 };
