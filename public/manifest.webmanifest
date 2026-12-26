@@ -1,10 +1,17 @@
 {
-  "name": "OMG Agent — Dream Job Agent",
-  "short_name": "OMG Agent",
+  "name": "OMG AGENT — Jobs. Referrals. Faster.",
+  "short_name": "OMG AGENT",
   "description": "Local-first BYOK career & referral workflow automation web app.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f8fafc",
   "theme_color": "#0f2a4a",
-  "icons": []
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }

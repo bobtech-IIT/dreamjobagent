@@ -9,6 +9,12 @@ import { DashboardView } from './components/Modules/DashboardView';
 import { IngestView } from './components/Modules/IngestView';
 import { LinkedInCrmView } from './components/Modules/LinkedInCrmView';
 import { SentLogView } from './components/Modules/SentLogView';
+import { LoginScreen } from './components/Auth/LoginScreen';
+import {
+  getActiveSession,
+  signOutLocalAccount,
+  type AuthSession
+} from './security/localAuth';
 import {
   db,
   DEFAULT_BYOK_CONFIG,
@@ -73,6 +79,7 @@ export default function App() {
   const [inspectId, setInspectId] = useState<string | null>(null);
   const [quickStartOpen, setQuickStartOpen] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
+  const [session, setSession] = useState<AuthSession | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'warn' | 'err' } | null>(null);
 
@@ -99,13 +106,14 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
-      const [savedByok, savedLic, savedDark, savedProf, savedBridge, dbRecs, dbContacts] =
+      const [savedByok, savedLic, savedDark, savedProf, savedBridge, savedSession, dbRecs, dbContacts] =
         await Promise.all([
           getKv<BYOKConfig>('byok_config', DEFAULT_BYOK_CONFIG),
           getKv<LicenseState>('license_state', DEFAULT_LICENSE),
           getKv<boolean>('dark_mode', false),
           getKv<CandidateProfile>('candidate_profile', DEFAULT_PROFILE),
           loadGmailBridge(),
+          getActiveSession(),
           db.sentRecords.orderBy('createdAt').reverse().toArray(),
           db.contacts.toArray()
         ]);
@@ -127,6 +135,7 @@ export default function App() {
       setDarkMode(savedDark);
       setProfile(savedProf);
       setBridge(savedBridge);
+      setSession(savedSession);
       setRecords(initialRecs);
       setContacts(initialContacts);
       setHydrated(true);
@@ -289,6 +298,7 @@ export default function App() {
     setByok(DEFAULT_BYOK_CONFIG);
     setProfile(DEFAULT_PROFILE);
     setBridge({ url: '', secret: '' });
+    setSession(null);
     setRecords(freshRecs);
     setContacts(freshContacts);
     setLicense({ ...DEFAULT_LICENSE, onboardingDismissed: false });
@@ -296,8 +306,32 @@ export default function App() {
     navigate('dashboard');
   };
 
+  const handleSignOut = async () => {
+    await signOutLocalAccount();
+    setSession(null);
+    navigate('dashboard');
+    notify('Signed out cleanly from this device.', 'ok');
+  };
+
   const shortlistCount = contacts.filter((c) => c.status === 'Top Shortlist').length;
   const isLegalRoute = ['about', 'privacy', 'terms', 'refund', 'checkout'].includes(view);
+
+  if (!hydrated) {
+    return null;
+  }
+
+  if (!session && !isLegalRoute) {
+    return (
+      <LoginScreen
+        onAuthenticated={(newSession) => {
+          setSession(newSession);
+          navigate('dashboard');
+          notify(`Welcome, ${newSession.displayName}!`, 'ok');
+        }}
+        onNavigateLegal={navigate}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f8fafc] text-[#1e293b] dark:bg-[#0b1120] dark:text-slate-100">
@@ -308,6 +342,7 @@ export default function App() {
         darkMode={darkMode}
         onToggleDark={handleToggleDark}
         onExportXlsx={handleExportXlsx}
+        onSignOut={handleSignOut}
         sentCount={records.length}
         shortlistCount={shortlistCount}
       />

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Zap,
   LayoutDashboard,
   Sparkles,
   Linkedin,
@@ -11,10 +10,11 @@ import {
   X,
   Moon,
   Sun,
-  ShieldCheck
+  LogOut
 } from 'lucide-react';
 import type { AppView, BYOKConfig } from '../../types';
 import { getActiveModelDisplayLabel } from '../../ai/catalog';
+import { OmgLogo } from '../Brand/OmgLogo';
 
 interface HeaderProps {
   activeView: AppView;
@@ -23,6 +23,7 @@ interface HeaderProps {
   darkMode: boolean;
   onToggleDark: () => void;
   onExportXlsx: () => void;
+  onSignOut: () => void;
   sentCount: number;
   shortlistCount: number;
 }
@@ -34,6 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   onToggleDark,
   onExportXlsx,
+  onSignOut,
   sentCount,
   shortlistCount
 }) => {
@@ -67,30 +69,14 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
       <div className="mx-auto flex h-[60px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:px-6">
-        {/* Brand */}
+        {/* Permanent OMG AGENT Brand Logo */}
         <button
           type="button"
           onClick={() => handleNav('dashboard')}
-          className="flex shrink-0 items-center gap-2.5 text-left"
-          aria-label="Go to OMG Agent Command Center"
+          className="flex shrink-0 items-center text-left"
+          aria-label="Go to OMG AGENT Command Center"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0f2a4a] text-white shadow-sm dark:bg-[#0d9488]">
-            <Zap className="h-4.5 w-4.5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-extrabold tracking-tight text-[#0f2a4a] sm:text-base dark:text-white">
-                OMG Agent
-              </span>
-              <span className="hidden items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-teal-800 border border-teal-200 sm:inline-flex dark:bg-teal-950/70 dark:text-teal-300 dark:border-teal-800">
-                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                BYOK
-              </span>
-            </div>
-            <p className="hidden truncate text-[10px] font-medium text-slate-500 xl:block dark:text-slate-400">
-              Dream Job Agent · Local-First Workflow Engine
-            </p>
-          </div>
+          <OmgLogo size="sm" showMission inverted={darkMode} />
         </button>
 
         {/* Desktop Nav */}
@@ -174,6 +160,16 @@ export const Header: React.FC<HeaderProps> = ({
             className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-[#0f2a4a] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-white"
           >
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={onSignOut}
+            aria-label="Sign out"
+            title="Sign out"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-rose-400"
+          >
+            <LogOut className="h-4 w-4" />
           </button>
 
           <button
