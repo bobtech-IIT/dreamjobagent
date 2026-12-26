@@ -9,6 +9,7 @@ import { DashboardView } from './components/Modules/DashboardView';
 import { IngestView } from './components/Modules/IngestView';
 import { LinkedInCrmView } from './components/Modules/LinkedInCrmView';
 import { SentLogView } from './components/Modules/SentLogView';
+import { HomeLoginScreen } from './components/Auth/HomeLoginScreen';
 import {
   db,
   DEFAULT_BYOK_CONFIG,
@@ -73,6 +74,7 @@ export default function App() {
   const [inspectId, setInspectId] = useState<string | null>(null);
   const [quickStartOpen, setQuickStartOpen] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
+  const [enteredApp, setEnteredApp] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: 'ok' | 'warn' | 'err' } | null>(null);
 
@@ -310,6 +312,21 @@ export default function App() {
   const shortlistCount = contacts.filter((c) => c.status === 'Top Shortlist').length;
   const isLegalRoute = ['about', 'privacy', 'terms', 'refund', 'checkout'].includes(view);
 
+  if (hydrated && !enteredApp && view === 'dashboard') {
+    return (
+      <HomeLoginScreen
+        onEnterApp={(target = 'dashboard') => {
+          setEnteredApp(true);
+          navigate(target);
+        }}
+        onNavigate={(next) => {
+          setEnteredApp(true);
+          navigate(next);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[#f8fafc] text-[#1e293b] dark:bg-[#0b1120] dark:text-slate-100">
       <Header
@@ -384,6 +401,10 @@ export default function App() {
             darkMode={darkMode}
             onNavigate={navigate}
             onLoadPublicRepoBatch={handleLoadPublicRepoBatch}
+            onOpenHome={() => {
+              setEnteredApp(false);
+              navigate('dashboard');
+            }}
             loadingSample={loadingSample}
           />
         )}

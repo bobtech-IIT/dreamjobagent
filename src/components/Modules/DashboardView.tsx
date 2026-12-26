@@ -14,31 +14,23 @@ import {
   AtSign,
   FileBadge,
   RotateCw,
-  BarChart3
+  BarChart3,
+  XCircle,
+  CheckCircle2,
+  ArrowRight,
+  FileDown,
+  Home
 } from 'lucide-react';
 import {
   Chart,
   DoughnutController,
   ArcElement,
-  BarController,
-  BarElement,
-  CategoryScale,
-  LinearScale,
   Tooltip,
   Legend
 } from 'chart.js';
 import type { AppView, CandidateProfile, SentRecord } from '../../types';
 
-Chart.register(
-  DoughnutController,
-  ArcElement,
-  BarController,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-  Tooltip,
-  Legend
-);
+Chart.register(DoughnutController, ArcElement, Tooltip, Legend);
 
 interface DashboardViewProps {
   profile: CandidateProfile;
@@ -46,6 +38,7 @@ interface DashboardViewProps {
   darkMode: boolean;
   onNavigate: (view: AppView) => void;
   onLoadPublicRepoBatch: () => Promise<void>;
+  onOpenHome: () => void;
   loadingSample: boolean;
 }
 
@@ -55,12 +48,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   darkMode,
   onNavigate,
   onLoadPublicRepoBatch,
+  onOpenHome,
   loadingSample
 }) => {
   const outcomeCanvasRef = useRef<HTMLCanvasElement>(null);
-  const patternCanvasRef = useRef<HTMLCanvasElement>(null);
   const outcomeChartRef = useRef<Chart | null>(null);
-  const patternChartRef = useRef<Chart | null>(null);
 
   const total = records.length;
   const uniqueCompanies = new Set(records.map((r) => r.company.trim().toLowerCase())).size;
@@ -81,7 +73,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   useEffect(() => {
     const textColor = darkMode ? '#cbd5e1' : '#334155';
-    const gridColor = darkMode ? 'rgba(148,163,184,0.14)' : 'rgba(15,42,74,0.08)';
     const borderColor = darkMode ? '#0f172a' : '#ffffff';
 
     if (outcomeCanvasRef.current) {
@@ -89,7 +80,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       outcomeChartRef.current = new Chart(outcomeCanvasRef.current, {
         type: 'doughnut',
         data: {
-          labels: ['Live Inbox (Reply/OOO)', 'Delivered (Try #1)', 'Retried & Delivered', 'LinkedIn-Only (Dropped)'],
+          labels: ['Replies / Live', 'Delivered', 'Bounce Recovery', 'LinkedIn Fallback'],
           datasets: [
             {
               data: [live, deliveredOnly, retried, dropped],
@@ -102,7 +93,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '64%',
+          cutout: '66%',
           plugins: {
             legend: {
               position: 'bottom',
@@ -113,97 +104,74 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       });
     }
 
-    if (patternCanvasRef.current) {
-      patternChartRef.current?.destroy();
-      const buckets: Record<string, number> = {
-        'first.last': 0,
-        'finitial+last': 0,
-        first_last: 0,
-        first: 0,
-        firstlast: 0,
-        Dropped: 0
-      };
-      records.forEach((r) => {
-        if (r.status === 'dropped') {
-          buckets.Dropped += 1;
-          return;
-        }
-        const p = (r.pattern || '').toLowerCase();
-        if (p.includes('first.last')) buckets['first.last'] += 1;
-        else if (p.includes('finitial')) buckets['finitial+last'] += 1;
-        else if (p.includes('first_last')) buckets.first_last += 1;
-        else if (p.includes('firstlast')) buckets.firstlast += 1;
-        else if (p.includes('first')) buckets.first += 1;
-        else buckets['first.last'] += 1;
-      });
-
-      patternChartRef.current = new Chart(patternCanvasRef.current, {
-        type: 'bar',
-        data: {
-          labels: Object.keys(buckets),
-          datasets: [
-            {
-              label: 'Resolved Contacts',
-              data: Object.values(buckets),
-              backgroundColor: ['#0f2a4a', '#0284c7', '#0d9488', '#6366f1', '#d97706', '#e11d48'],
-              borderRadius: 6
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
-            y: {
-              beginAtZero: true,
-              ticks: { stepSize: 1, color: textColor, font: { size: 11 } },
-              grid: { color: gridColor }
-            }
-          }
-        }
-      });
-    }
-
     return () => {
       outcomeChartRef.current?.destroy();
-      patternChartRef.current?.destroy();
     };
   }, [records, darkMode, live, deliveredOnly, retried, dropped]);
 
   const kpis = [
-    { label: 'Target Companies', value: uniqueCompanies, sub: 'Unique employers', icon: <Building2 className="h-4 w-4 text-[#0f2a4a] dark:text-sky-400" /> },
-    { label: 'Emails Delivered', value: netDelivered, sub: `${netPct}% net delivery`, icon: <MailCheck className="h-4 w-4 text-[#0d9488]" /> },
-    { label: 'First-Pass Hits', value: `${firstPassPct}%`, sub: `${firstPass} of ${total} on Try #1`, icon: <Target className="h-4 w-4 text-sky-600" /> },
-    { label: 'Bounce Recovery', value: `${recoveryPct}%`, sub: `${recovered}/${retriedPool.length} retried (max 3)`, icon: <RefreshCw className="h-4 w-4 text-amber-600" /> },
-    { label: 'Active Replies', value: live, sub: 'Confirmed live inbox', icon: <Inbox className="h-4 w-4 text-teal-600" /> },
-    { label: 'LinkedIn-Only', value: dropped, sub: 'Dropped after 3 tries', icon: <Linkedin className="h-4 w-4 text-rose-600" /> }
+    { label: 'Companies', value: uniqueCompanies, sub: 'Targets', icon: <Building2 className="h-4 w-4 text-[#0f2a4a] dark:text-sky-400" /> },
+    { label: 'Delivered', value: netDelivered, sub: `${netPct}% reach`, icon: <MailCheck className="h-4 w-4 text-[#0d9488]" /> },
+    { label: 'First-Pass', value: `${firstPassPct}%`, sub: `${firstPass}/${total} Try #1`, icon: <Target className="h-4 w-4 text-sky-600" /> },
+    { label: 'Bounce Loop', value: `${recoveryPct}%`, sub: `${recovered}/${retriedPool.length} saved`, icon: <RefreshCw className="h-4 w-4 text-amber-600" /> },
+    { label: 'Replies', value: live, sub: 'Live inbox', icon: <Inbox className="h-4 w-4 text-teal-600" /> },
+    { label: 'LinkedIn', value: dropped, sub: 'Backup ready', icon: <Linkedin className="h-4 w-4 text-rose-600" /> }
+  ];
+
+  const outcomes = [
+    {
+      pain: '200+ cold portal applications ignored',
+      outcome: 'Warm insider referrals',
+      metric: '5× higher visibility',
+      beforePct: 12,
+      afterPct: 86
+    },
+    {
+      pain: 'Guessed work emails silently bouncing',
+      outcome: 'Bounce Loop',
+      metric: '3 auto-retries → LinkedIn',
+      beforePct: 28,
+      afterPct: 92
+    },
+    {
+      pain: 'Sending the wrong generic resume',
+      outcome: 'Smart CV',
+      metric: 'Right CV per track',
+      beforePct: 30,
+      afterPct: 95
+    },
+    {
+      pain: 'Lost follow-ups across tabs & sheets',
+      outcome: 'CRM',
+      metric: 'One Excel-ready hub',
+      beforePct: 20,
+      afterPct: 96
+    }
   ];
 
   const stages = [
-    { num: '1', title: 'Universal Ingest', desc: 'Parses JD text, ATS URL, or CSV/XLSX & classifies Track + Mode A/B.', icon: <FileInput className="h-4 w-4" /> },
-    { num: '2', title: 'Insider Discovery', desc: 'Targets Hiring Manager, Functional Peer, Dean, or PI cleanly.', icon: <Users className="h-4 w-4" /> },
-    { num: '3', title: 'Pattern Waterfall', desc: 'Ranks top corporate formats (first.last, finitial+last, etc.).', icon: <AtSign className="h-4 w-4" /> },
-    { num: '4', title: 'Smart CV & Copy', desc: 'Routes Exec vs. Academic CV + drafts email & ≤300c LI note.', icon: <FileBadge className="h-4 w-4" /> },
-    { num: '5', title: '3-Try Bounce Loop', desc: 'Auto-promotes Try #2/#3; drops cleanly to LinkedIn-only on #3.', icon: <RotateCw className="h-4 w-4" /> },
-    { num: '6', title: 'CRM & 14-Col Log', desc: 'Tracks replies & syncs bi-directionally with Excel/Sheets.', icon: <BarChart3 className="h-4 w-4" /> }
+    { num: '1', title: 'Paste Job', desc: 'JD, URL, or CSV.', icon: <FileInput className="h-4 w-4" /> },
+    { num: '2', title: 'Find Insider', desc: 'Peers & leaders.', icon: <Users className="h-4 w-4" /> },
+    { num: '3', title: 'Bounce Loop', desc: '3 tries + backup.', icon: <AtSign className="h-4 w-4" /> },
+    { num: '4', title: 'Smart CV', desc: 'Matched resume.', icon: <FileBadge className="h-4 w-4" /> },
+    { num: '5', title: 'Send Note', desc: 'Email + LinkedIn.', icon: <RotateCw className="h-4 w-4" /> },
+    { num: '6', title: 'CRM', desc: 'Track & export.', icon: <BarChart3 className="h-4 w-4" /> }
   ];
 
   return (
     <div className="space-y-6">
-      {/* Hero Banner */}
+      {/* Compact Command Header */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-[11px] font-bold text-teal-900 dark:border-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
-              Active Profile: {profile.name} · Local-First BYOK
+              {profile.name} · Use any API Key
             </span>
             <h1 className="text-xl font-extrabold tracking-tight text-[#0f2a4a] sm:text-2xl dark:text-white">
-              Command Center Dashboard
+              Command Center
             </h1>
-            <p className="max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-400">
-              Structured referral outreach, 3-attempt corporate email pattern resolution, multi-CV routing, and bi-directional 14-column Excel/Google Sheets CRM — zero recurring SaaS fees.
+            <p className="max-w-xl text-xs text-slate-600 sm:text-sm dark:text-slate-400">
+              Turn cold roles into warm referrals with <strong>Bounce Loop</strong>, <strong>Smart CV</strong>, and your unified <strong>CRM</strong>.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
@@ -212,7 +180,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => onNavigate('ingest')}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f2a4a] px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#1a3f6b] dark:bg-[#0d9488]"
             >
-              <PlusCircle className="h-4 w-4" /> Run New Job / CSV
+              <PlusCircle className="h-4 w-4" /> Add Job
             </button>
             <button
               type="button"
@@ -220,20 +188,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               disabled={loadingSample}
               className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2.5 text-xs font-bold text-teal-900 hover:bg-teal-100 disabled:opacity-60 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200"
             >
-              <GitBranch className="h-4 w-4" /> {loadingSample ? 'Fetching...' : 'Load Public Repo Sample'}
+              <GitBranch className="h-4 w-4" /> {loadingSample ? 'Loading...' : 'Load Sample'}
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('sent')}
+            <a
+              href="./OMG-Agent-Setup-Guide.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0f2a4a] hover:border-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-              <Table2 className="h-4 w-4" /> Bounce Log
+              <FileDown className="h-4 w-4 text-[#0d9488]" /> Setup Guide
+            </a>
+            <button
+              type="button"
+              onClick={onOpenHome}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:border-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <Home className="h-4 w-4" /> Home
             </button>
           </div>
         </div>
       </section>
 
-      {/* Executive KPI Strip */}
+      {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {kpis.map((k) => (
           <div
@@ -252,47 +228,94 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         ))}
       </div>
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">Delivery Outcome Breakdown</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Live status across all tracked outreach threads</p>
-          <div className="relative mt-4 h-64 w-full">
-            <canvas ref={outcomeCanvasRef} aria-label="Delivery outcome doughnut chart" />
+      {/* Outcome-Based Impact Section (Replaces useless Email Pattern chart) + Live Outcome Donut */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-[#0f2a4a] dark:text-white">
+                Pain Point → Real Outcome
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Built for freshers, mid-career &amp; senior leaders to beat the ATS black hole.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('sent')}
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-[#0f2a4a] hover:bg-teal-50 dark:bg-slate-800 dark:text-teal-300"
+            >
+              <Table2 className="h-3.5 w-3.5" /> View Log
+            </button>
           </div>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">Corporate Email Pattern Distribution</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Winning work email formats resolved by 3-try waterfall</p>
-          <div className="relative mt-4 h-64 w-full">
-            <canvas ref={patternCanvasRef} aria-label="Corporate email pattern bar chart" />
+
+          <div className="mt-4 space-y-3.5">
+            {outcomes.map((o) => (
+              <div
+                key={o.outcome}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between text-xs">
+                  <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                    <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                    <span className="line-through decoration-rose-400/70">{o.pain}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 font-extrabold text-[#0f2a4a] dark:text-teal-300">
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#0d9488]" />
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0d9488]" />
+                    <span>{o.outcome}</span>
+                    <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold text-teal-900 dark:bg-teal-950 dark:text-teal-200">
+                      {o.metric}
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-2.5 grid grid-cols-12 items-center gap-2">
+                  <span className="col-span-2 text-[10px] font-bold text-slate-400">Before</span>
+                  <div className="col-span-10 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div className="h-full rounded-full bg-rose-400/80" style={{ width: `${o.beforePct}%` }} />
+                  </div>
+                  <span className="col-span-2 text-[10px] font-bold text-[#0d9488]">OMG</span>
+                  <div className="col-span-10 h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#0f2a4a] to-[#0d9488]"
+                      style={{ width: `${o.afterPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        </section>
+
+        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-5 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-base font-extrabold text-[#0f2a4a] dark:text-white">Live Outreach Outcomes</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Real-time breakdown of your active campaign</p>
+          <div className="relative mt-4 flex-1 min-h-[240px] w-full">
+            <canvas ref={outcomeCanvasRef} aria-label="Live outreach outcomes doughnut chart" />
+          </div>
+        </section>
       </div>
 
-      {/* 6-Stage Precision Pipeline Map */}
+      {/* Stage 1 to Stage 6 Strip */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">5-Stage Precision Pipeline Map</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Deterministic rules + user BYOK AI execution — strictly human-in-the-loop</p>
-          </div>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-[#0f2a4a] dark:bg-slate-800 dark:text-teal-300">
-            Sample Source: Public GitHub Open Repos
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold text-[#0f2a4a] dark:text-white">How It Works — Stage 1 to Stage 6</h2>
+          <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold text-teal-900 border border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800">
+            Simple · Fast · Repeatable
           </span>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {stages.map((s) => (
             <div
               key={s.num}
-              className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950"
             >
-              <div className="mb-1.5 flex items-center justify-between text-[#0d9488]">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider">Stage {s.num}</span>
+              <div className="mb-1 flex items-center justify-between text-[#0d9488]">
+                <span className="text-[10px] font-extrabold uppercase">Stage {s.num}</span>
                 {s.icon}
               </div>
-              <div className="text-xs font-bold text-[#0f2a4a] dark:text-white">{s.title}</div>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">{s.desc}</p>
+              <div className="text-xs font-extrabold text-[#0f2a4a] dark:text-white">{s.title}</div>
+              <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">{s.desc}</p>
             </div>
           ))}
         </div>

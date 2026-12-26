@@ -144,10 +144,10 @@ export const LinkedInCrmView: React.FC<LinkedInCrmViewProps> = ({
       <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:flex-row lg:items-center dark:border-slate-800 dark:bg-slate-900">
         <div>
           <h1 className="text-xl font-extrabold text-[#0f2a4a] dark:text-white">
-            LinkedIn Outreach CRM (14-Column Schema)
+            CRM
           </h1>
           <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-            Nifty 500 + Global MNCs + Manual Typing · Official LinkedIn search launchers (zero scraping/botting) · Bi-directional SheetJS sync.
+            Nifty 500 + MNCs + Manual • Official LinkedIn search • Excel / Sheets sync.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">

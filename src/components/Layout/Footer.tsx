@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
+import { Shield, FileDown } from 'lucide-react';
 import type { AppView } from '../../types';
 import { LEGAL_CONFIG } from '../../constants/legal';
 
@@ -9,17 +9,16 @@ interface FooterProps {
 }
 
 /**
- * Mandatory Trust Surface #3: Persistent Global Footer.
- * Rendered inside the root layout shell on every view, never hidden on sub-tabs or mobile.
+ * Persistent Global Footer — concise, high-contrast trust surface on every view.
  */
 export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenQuickStart }) => {
   const links: Array<{ label: string; action: () => void }> = [
     { label: 'About', action: () => onNavigate('about') },
     { label: 'Free API Guide', action: onOpenQuickStart },
-    { label: 'Checkout / ₹999 Gate', action: () => onNavigate('checkout') },
-    { label: 'Privacy Policy', action: () => onNavigate('privacy') },
-    { label: 'Terms of Service', action: () => onNavigate('terms') },
-    { label: 'Refund Policy', action: () => onNavigate('refund') }
+    { label: 'Get ₹999', action: () => onNavigate('checkout') },
+    { label: 'Privacy', action: () => onNavigate('privacy') },
+    { label: 'Terms', action: () => onNavigate('terms') },
+    { label: 'Refund', action: () => onNavigate('refund') }
   ];
 
   return (
@@ -32,12 +31,13 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenQuickStart }) 
           <Shield className="mt-0.5 h-4 w-4 shrink-0 text-[#0d9488]" aria-hidden="true" />
           <p className="leading-relaxed">
             <strong className="font-semibold text-[#0f2a4a] dark:text-white">
-              {LEGAL_CONFIG.productName} © {LEGAL_CONFIG.year} {LEGAL_CONFIG.legalEntity}
+              {LEGAL_CONFIG.productName} © {LEGAL_CONFIG.year}
             </strong>{' '}
-            • Workflow Automation Web App{' '}
+            •{' '}
             <span className="font-semibold text-[#0f2a4a] dark:text-teal-300">
-              (BYOK AI — Uses Your Own API Key; No AI Credits Included)
-            </span>
+              Use any API Key
+            </span>{' '}
+            • Built by a 20-yr senior leader &amp; IIT alumnus
           </p>
         </div>
 
@@ -45,6 +45,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenQuickStart }) 
           aria-label="Legal and support links"
           className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-medium"
         >
+          <a
+            href="./OMG-Agent-Setup-Guide.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-[#0d9488] underline-offset-4 hover:underline"
+          >
+            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            Setup Guide (PDF)
+          </a>
           {links.map((item) => (
             <button
               key={item.label}
@@ -55,12 +64,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, onOpenQuickStart }) 
               {item.label}
             </button>
           ))}
-          <a
-            href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-            className="text-slate-700 underline-offset-4 hover:text-[#0d9488] hover:underline dark:text-slate-300 dark:hover:text-teal-300"
-          >
-            Support
-          </a>
         </nav>
       </div>
     </footer>

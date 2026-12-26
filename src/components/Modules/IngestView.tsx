@@ -278,7 +278,7 @@ Context: ${(input.jdText || '').slice(0, 500)}`;
           </div>
           <div>
             <label htmlFor="ingest-track" className="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300">
-              Career Track &amp; Smart CV Route
+              Smart CV
             </label>
             <select
               id="ingest-track"
@@ -425,11 +425,11 @@ Context: ${(input.jdText || '').slice(0, 500)}`;
 
         <ol className="space-y-2.5 text-xs">
           {[
-            'JD / URL Parser & Track Classifier',
-            'Affinity-First Insider Discovery',
-            'Corporate Email Pattern Waterfall (Max 3 Tries)',
-            'Smart CV Router & BYOK AI Copy Synthesis',
-            'Commit Draft to Sent Log & Enable Bounce Monitor'
+            'Paste Job & Parse Role',
+            'Find Insider Contact',
+            'Bounce Loop (3 Tries + Backup)',
+            'Smart CV & Copy Synthesis',
+            'Save to CRM & Log'
           ].map((label, idx) => {
             const stepNum = idx + 1;
             const done = activeStage > stepNum || activeStage === 5;

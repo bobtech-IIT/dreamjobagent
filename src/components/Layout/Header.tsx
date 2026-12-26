@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'ingest', label: 'Ingest & Run', icon: <Sparkles className="h-3.5 w-3.5" /> },
     {
       id: 'linkedin',
-      label: 'LinkedIn CRM',
+      label: 'CRM',
       icon: <Linkedin className="h-3.5 w-3.5" />,
       badge: shortlistCount
     },
