@@ -15,7 +15,24 @@
 const GUIDE_PDF_URL = 'https://bobtech-iit.github.io/dreamjobagent/OMG-Prompt-Engineering-Guide.pdf';
 const COUPON_CODE = 'OMG200';
 const APP_NAME = 'OMG Agent';
+const SENDER_EMAIL = 'buildwithbabu@hotmail.com';
 const OTP_TTL_MINUTES = 10;
+
+function getSenderOptions(baseOpts) {
+  const opts = baseOpts || {};
+  opts.name = APP_NAME;
+  opts.replyTo = SENDER_EMAIL;
+  // Works automatically if buildwithbabu@hotmail.com is verified in Gmail -> "Send mail as"
+  try {
+    const aliases = GmailApp.getAliases();
+    if (aliases.indexOf(SENDER_EMAIL) !== -1) {
+      opts.from = SENDER_EMAIL;
+    }
+  } catch (e) {
+    // Fallback to default Gmail sender with replyTo = buildwithbabu@hotmail.com
+  }
+  return opts;
+}
 
 function jsonResponse(obj) {
   return ContentService
@@ -50,7 +67,7 @@ function doPost(e) {
         email,
         APP_NAME + ' — Your Login OTP: ' + otp,
         'Your 6-digit login OTP for OMG Agent is: ' + otp + '\n\nValid for ' + OTP_TTL_MINUTES + ' minutes. If you did not request this, ignore this email.',
-        {
+        getSenderOptions({
           htmlBody:
             '<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;padding:24px;">' +
             '<h2 style="color:#0f2a4a;margin:0 0 8px 0;">OMG <span style="color:#0d9488;">AGENT</span></h2>' +
@@ -59,7 +76,7 @@ function doPost(e) {
             '<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:14px;text-align:center;font-size:28px;font-weight:800;letter-spacing:8px;color:#0f2a4a;margin:12px 0;">' + otp + '</div>' +
             '<p style="color:#64748b;font-size:12px;">Valid for ' + OTP_TTL_MINUTES + ' minutes. Never share this code with anyone.</p>' +
             '</div>'
-        }
+        })
       );
 
       return jsonResponse({ ok: true, message: 'OTP sent to ' + email });
@@ -108,7 +125,7 @@ function doPost(e) {
         email,
         'Your Free OMG Agent Prompt Engineering Guide (PDF) + Coupon ' + COUPON_CODE,
         'Download your free PDF guide here: ' + GUIDE_PDF_URL + '\n\nYour Coupon Code: ' + COUPON_CODE,
-        opts
+        getSenderOptions(opts)
       );
 
       return jsonResponse({ ok: true, message: 'Prompt Engineering Guide PDF emailed to ' + email });

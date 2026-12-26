@@ -75,7 +75,6 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  const [needsBackend, setNeedsBackend] = useState(false);
   const [backendUrl, setBackendUrl] = useState('');
   const [showBackendSetup, setShowBackendSetup] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
@@ -85,7 +84,6 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
   useEffect(() => {
     getConfiguredEmailBackend().then((u) => {
       if (u) setBackendUrl(u);
-      else setNeedsBackend(true);
     });
   }, []);
 
@@ -121,16 +119,15 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
     try {
       const res = await requestEmailOtp(email);
       if (!res.ok) {
-        setErrorMsg(res.message);
-        if (res.needsBackend) {
-          setNeedsBackend(true);
-          setShowBackendSetup(true);
-        }
+        setErrorMsg(
+          res.needsBackend
+            ? 'Email verification is temporarily unavailable. If you are the site owner, open "Owner Email Setup" in the footer to connect your inbox.'
+            : res.message
+        );
         return;
       }
       setOtpSent(true);
       setStatusMsg(res.message);
-      setNeedsBackend(false);
     } finally {
       setBusy(false);
     }
@@ -333,39 +330,6 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
                 </form>
               )}
 
-              {/* Real Gmail Email Backend Connector (Zero Fake OTPs) */}
-              {(needsBackend || showBackendSetup) && (
-                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-[11px] space-y-2 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                  <div className="font-bold text-amber-950 dark:text-amber-200">
-                    Live Gmail OTP Backend (1-Time Free Setup)
-                  </div>
-                  <p className="leading-relaxed text-amber-900 dark:text-amber-200/90">
-                    Deploy <strong>workers/apps-script-mailer/Code.gs</strong> at <strong>script.google.com</strong> (takes 60 sec, ₹0 cost) and paste your Web App URL below to send real OTP &amp; PDF emails:
-                  </p>
-                  <div className="flex gap-1.5">
-                    <input
-                      type="url"
-                      value={backendUrl}
-                      onChange={(e) => setBackendUrl(e.target.value)}
-                      placeholder="https://script.google.com/macros/s/.../exec"
-                      className="flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-mono-code text-[10px] text-slate-900 dark:border-amber-700 dark:bg-slate-950 dark:text-white"
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await setConfiguredEmailBackend(backendUrl);
-                        setNeedsBackend(!backendUrl.trim());
-                        setErrorMsg('');
-                        setStatusMsg(backendUrl.trim() ? 'Live email backend saved — click Send 6-Digit OTP!' : '');
-                      }}
-                      className="rounded-lg bg-[#0f2a4a] px-2.5 py-1.5 text-[10px] font-bold text-white"
-                    >
-                      Save
-                    </button>
-                  </div>
-                </div>
-              )}
-
               <ul className="mt-5 space-y-2 border-t border-slate-200 pt-4 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">
                 <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-[#0d9488]" /> <strong>2 free fetches</strong> included — upgrade only if you love it</li>
                 <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-[#0d9488]" /> Setup Guide PDF unlocks immediately after login</li>
@@ -453,11 +417,100 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
             <button type="button" onClick={() => onNavigateLegal('privacy')} className="hover:text-[#0d9488]">Privacy</button>
             <button type="button" onClick={() => onNavigateLegal('terms')} className="hover:text-[#0d9488]">Terms</button>
             <button type="button" onClick={() => onNavigateLegal('refund')} className="hover:text-[#0d9488]">Refund</button>
+            <button
+              type="button"
+              onClick={() => setShowBackendSetup(true)}
+              className="text-slate-400 hover:text-[#0d9488]"
+            >
+              Owner Email Setup
+            </button>
           </div>
         </div>
       </footer>
 
       <ExitIntentModal open={exitOpen} onClose={() => setExitOpen(false)} />
+
+      {/* Hidden Owner Setup Modal — friendly non-technical step-by-step guide */}
+      {showBackendSetup && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="owner-email-setup-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 id="owner-email-setup-title" className="text-lg font-extrabold text-[#0f2a4a] dark:text-white">
+                  Connect Real Email Delivery
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Simple 4-step setup — takes 60 seconds, completely free.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowBackendSetup(false)}
+                className="rounded-lg px-2 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                Close
+              </button>
+            </div>
+
+            <ol className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+              <li className="flex gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f2a4a] text-[10px] font-bold text-white">1</span>
+                <span>
+                  Open{' '}
+                  <a
+                    href="https://script.google.com/home/start"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-bold text-[#0d9488] underline"
+                  >
+                    script.google.com
+                  </a>{' '}
+                  and click <strong>New project</strong>.
+                </span>
+              </li>
+              <li className="flex gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f2a4a] text-[10px] font-bold text-white">2</span>
+                <span>Paste the ready-made email sender code (from <code className="font-mono-code">Code.gs</code>) and press <strong>Save</strong>.</span>
+              </li>
+              <li className="flex gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f2a4a] text-[10px] font-bold text-white">3</span>
+                <span>Click <strong>Deploy → New deployment → Web app</strong>. Choose <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>.</span>
+              </li>
+              <li className="flex gap-2.5">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0f2a4a] text-[10px] font-bold text-white">4</span>
+                <span>Copy the generated link and paste it below. Real OTP codes &amp; PDF guides will start emailing immediately!</span>
+              </li>
+            </ol>
+
+            <div className="space-y-2 pt-1">
+              <input
+                type="url"
+                value={backendUrl}
+                onChange={(e) => setBackendUrl(e.target.value)}
+                placeholder="Paste your Web App URL here..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono-code text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  await setConfiguredEmailBackend(backendUrl);
+                  setShowBackendSetup(false);
+                  setErrorMsg('');
+                  setStatusMsg(backendUrl.trim() ? 'Email delivery connected! Try sending your OTP.' : '');
+                }}
+                className="w-full rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white hover:bg-[#0f766e]"
+              >
+                Save &amp; Connect
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
