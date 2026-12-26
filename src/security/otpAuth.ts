@@ -13,7 +13,21 @@ export interface OtpSession {
 
 const SESSION_KEY = 'omg_otp_session_v2';
 const QUOTA_PREFIX = 'omg_quota_v2_';
-const PENDING_OTP_PREFIX = 'omg_pending_otp_v2_';
+const EMAIL_BACKEND_KV = 'omg_email_backend_url';
+
+export async function getConfiguredEmailBackend(): Promise<string> {
+  const fromEnv = (
+    (import.meta.env.VITE_EMAIL_BACKEND_URL as string | undefined) ||
+    (import.meta.env.VITE_API_BASE_URL as string | undefined) ||
+    ''
+  ).trim();
+  if (fromEnv) return fromEnv;
+  return (await getKv<string>(EMAIL_BACKEND_KV, '')).trim();
+}
+
+export async function setConfiguredEmailBackend(url: string): Promise<void> {
+  await setKv(EMAIL_BACKEND_KV, url.trim());
+}
 
 export async function getOtpSession(): Promise<OtpSession | null> {
   return getKv<OtpSession | null>(SESSION_KEY, null);
@@ -27,125 +41,171 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim().toLowerCase());
 }
 
+function isAppsScriptUrl(url: string): boolean {
+  return /script\.google\.com\/macros/i.test(url);
+}
+
 /**
- * Generates a 6-digit OTP and dispatches via configured backend worker (if set),
- * OR provides a transparent Preview Sandbox OTP when running on static GitHub Pages.
+ * Sends a REAL 6-digit OTP to the exact email entered by the user.
+ * Zero fake OTPs — requires either a live Google Apps Script Web App URL or Cloudflare Worker URL.
  */
 export async function requestEmailOtp(
   emailInput: string,
-  apiBaseUrl?: string
-): Promise<{ ok: boolean; mode: 'live' | 'preview'; message: string; previewOtp?: string }> {
+  overrideUrl?: string
+): Promise<{ ok: boolean; needsBackend?: boolean; message: string }> {
   const email = emailInput.trim().toLowerCase();
   if (!isValidEmail(email)) {
-    return { ok: false, mode: 'preview', message: 'Please enter a valid email address.' };
+    return { ok: false, message: 'Please enter a valid email address.' };
   }
 
-  const base = (apiBaseUrl || (import.meta.env.VITE_API_BASE_URL as string | undefined) || '').trim();
-  if (base) {
-    try {
-      const res = await fetch(`${base.replace(/\/$/, '')}/api/auth/send-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string; message?: string; previewCode?: string };
-      if (res.ok && data.ok) {
-        if (data.previewCode) {
-          await setKv(`${PENDING_OTP_PREFIX}${email}`, {
-            code: data.previewCode,
-            expiresAt: Date.now() + 10 * 60_000
-          });
-          return {
-            ok: true,
-            mode: 'preview',
-            message: `OTP generated for ${email}`,
-            previewOtp: data.previewCode
-          };
-        }
-        return { ok: true, mode: 'live', message: data.message || `6-digit OTP sent to ${email}.` };
-      }
-      return { ok: false, mode: 'live', message: data.error || 'Could not send OTP email.' };
-    } catch {
-      return { ok: false, mode: 'live', message: 'Auth server unreachable. Check your connection.' };
+  const endpoint = (overrideUrl || (await getConfiguredEmailBackend())).trim();
+  if (!endpoint) {
+    return {
+      ok: false,
+      needsBackend: true,
+      message:
+        'Real email delivery is not connected yet. GitHub Pages is static and cannot send emails by itself. Connect your free 60-second Google Apps Script URL below to send real OTPs directly from Gmail.'
+    };
+  }
+
+  try {
+    const res = isAppsScriptUrl(endpoint)
+      ? await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'send_otp', email })
+        })
+      : await fetch(`${endpoint.replace(/\/$/, '')}/api/auth/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+    const data = (await res.json()) as { ok?: boolean; error?: string; message?: string };
+    if (!res.ok || !data.ok) {
+      return { ok: false, message: data.error || 'Email server could not send OTP.' };
     }
+    return {
+      ok: true,
+      message: `Real 6-digit OTP emailed to ${email}. Check Inbox / Spam.`
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: `Could not reach email backend: ${err instanceof Error ? err.message : 'Network error'}`
+    };
   }
-
-  // Static preview mode (GitHub Pages without live email worker)
-  const buf = new Uint32Array(1);
-  crypto.getRandomValues(buf);
-  const code = String(100000 + (buf[0] % 900000));
-  await setKv(`${PENDING_OTP_PREFIX}${email}`, {
-    code,
-    expiresAt: Date.now() + 10 * 60_000
-  });
-  return {
-    ok: true,
-    mode: 'preview',
-    message: `Preview OTP created for ${email} (connect Cloudflare Worker + Resend for live inbox delivery).`,
-    previewOtp: code
-  };
 }
 
+/**
+ * Verifies the 6-digit OTP directly against the live backend (zero fake local bypass).
+ */
 export async function verifyEmailOtp(
   emailInput: string,
   otpInput: string,
-  apiBaseUrl?: string
+  overrideUrl?: string
 ): Promise<{ ok: boolean; session?: OtpSession; error?: string }> {
   const email = emailInput.trim().toLowerCase();
   const otp = otpInput.trim();
   if (!isValidEmail(email) || otp.length !== 6) {
-    return { ok: false, error: 'Enter the 6-digit OTP sent to your email.' };
+    return { ok: false, error: 'Enter the exact 6-digit OTP received in your email.' };
   }
 
-  const base = (apiBaseUrl || (import.meta.env.VITE_API_BASE_URL as string | undefined) || '').trim();
-  if (base) {
-    try {
-      const res = await fetch(`${base.replace(/\/$/, '')}/api/auth/verify-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp })
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string; freeFetchesUsed?: number };
-      if (!res.ok || !data.ok) {
-        return { ok: false, error: data.error || 'Invalid or expired OTP.' };
-      }
-      const savedPro = await getKv<string>(`omg_pro_${email}`, '');
-      const session: OtpSession = {
-        email,
-        verifiedAt: Date.now(),
-        plan: savedPro ? 'pro' : 'free',
-        freeFetchesUsed: data.freeFetchesUsed ?? 0,
-        maxFreeFetches: MAX_FREE_FETCHES,
-        licenseKey: savedPro || undefined
-      };
-      await setKv(SESSION_KEY, session);
-      return { ok: true, session };
-    } catch {
-      return { ok: false, error: 'Could not reach verification server.' };
+  const endpoint = (overrideUrl || (await getConfiguredEmailBackend())).trim();
+  if (!endpoint) {
+    return {
+      ok: false,
+      error: 'No live email backend connected. Connect your Google Apps Script URL first.'
+    };
+  }
+
+  try {
+    const res = isAppsScriptUrl(endpoint)
+      ? await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verify_otp', email, otp })
+        })
+      : await fetch(`${endpoint.replace(/\/$/, '')}/api/auth/verify-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, otp })
+        });
+
+    const data = (await res.json()) as { ok?: boolean; error?: string; freeFetchesUsed?: number };
+    if (!res.ok || !data.ok) {
+      return { ok: false, error: data.error || 'Invalid or expired OTP code.' };
     }
+
+    const used = data.freeFetchesUsed ?? (await getKv<number>(`${QUOTA_PREFIX}${email}`, 0));
+    const savedPro = await getKv<string>(`omg_pro_${email}`, '');
+    const session: OtpSession = {
+      email,
+      verifiedAt: Date.now(),
+      plan: savedPro ? 'pro' : 'free',
+      freeFetchesUsed: used,
+      maxFreeFetches: MAX_FREE_FETCHES,
+      licenseKey: savedPro || undefined
+    };
+    await setKv(SESSION_KEY, session);
+    return { ok: true, session };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Verification failed: ${err instanceof Error ? err.message : 'Network error'}`
+    };
+  }
+}
+
+/**
+ * Emails the real Prompt Engineering Guide PDF + OMG200 coupon via the live backend.
+ */
+export async function sendPromptGuideEmail(
+  emailInput: string,
+  overrideUrl?: string
+): Promise<{ ok: boolean; needsBackend?: boolean; message: string }> {
+  const email = emailInput.trim().toLowerCase();
+  if (!isValidEmail(email)) {
+    return { ok: false, message: 'Please enter a valid email address.' };
   }
 
-  const pending = await getKv<{ code: string; expiresAt: number } | null>(
-    `${PENDING_OTP_PREFIX}${email}`,
-    null
-  );
-  if (!pending || Date.now() > pending.expiresAt || pending.code !== otp) {
-    return { ok: false, error: 'Invalid or expired OTP code. Please request a new one.' };
+  const endpoint = (overrideUrl || (await getConfiguredEmailBackend())).trim();
+  if (!endpoint) {
+    return {
+      ok: false,
+      needsBackend: true,
+      message:
+        'Live email backend not connected yet — download the PDF directly below, or connect your free Google Apps Script mailer URL to enable automatic inbox delivery.'
+    };
   }
-  await setKv(`${PENDING_OTP_PREFIX}${email}`, null);
 
-  const used = await getKv<number>(`${QUOTA_PREFIX}${email}`, 0);
-  const savedPro = await getKv<string>(`omg_pro_${email}`, '');
-  const session: OtpSession = {
-    email,
-    verifiedAt: Date.now(),
-    plan: savedPro ? 'pro' : 'free',
-    freeFetchesUsed: used,
-    maxFreeFetches: MAX_FREE_FETCHES,
-    licenseKey: savedPro || undefined
-  };
-  await setKv(SESSION_KEY, session);
-  return { ok: true, session };
+  try {
+    const res = isAppsScriptUrl(endpoint)
+      ? await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'send_prompt_guide', email })
+        })
+      : await fetch(`${endpoint.replace(/\/$/, '')}/api/leads/send-guide`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+    const data = (await res.json()) as { ok?: boolean; error?: string; message?: string };
+    if (!res.ok || !data.ok) {
+      return { ok: false, message: data.error || 'Could not send guide email.' };
+    }
+    return {
+      ok: true,
+      message: `Prompt Engineering Guide PDF + coupon OMG200 emailed to ${email}.`
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: `Failed to reach email backend: ${err instanceof Error ? err.message : 'Network error'}`
+    };
+  }
 }
 
 export async function consumeFreeFetchQuota(session: OtpSession): Promise<{

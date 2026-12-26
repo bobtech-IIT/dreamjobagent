@@ -19,7 +19,13 @@ import {
 } from 'lucide-react';
 import { OmgLogo } from '../Brand/OmgLogo';
 import { LEGAL_CONFIG } from '../../constants/legal';
-import { requestEmailOtp, verifyEmailOtp, type OtpSession } from '../../security/otpAuth';
+import {
+  requestEmailOtp,
+  verifyEmailOtp,
+  getConfiguredEmailBackend,
+  setConfiguredEmailBackend,
+  type OtpSession
+} from '../../security/otpAuth';
 import { ExitIntentModal } from './ExitIntentModal';
 import type { AppView } from '../../types';
 
@@ -69,10 +75,19 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
   const [email, setEmail] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  const [previewOtp, setPreviewOtp] = useState<string | null>(null);
+  const [needsBackend, setNeedsBackend] = useState(false);
+  const [backendUrl, setBackendUrl] = useState('');
+  const [showBackendSetup, setShowBackendSetup] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    getConfiguredEmailBackend().then((u) => {
+      if (u) setBackendUrl(u);
+      else setNeedsBackend(true);
+    });
+  }, []);
 
   const [exitOpen, setExitOpen] = useState(false);
   const [exitShownOnce, setExitShownOnce] = useState(false);
@@ -107,11 +122,15 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
       const res = await requestEmailOtp(email);
       if (!res.ok) {
         setErrorMsg(res.message);
+        if (res.needsBackend) {
+          setNeedsBackend(true);
+          setShowBackendSetup(true);
+        }
         return;
       }
       setOtpSent(true);
       setStatusMsg(res.message);
-      setPreviewOtp(res.previewOtp || null);
+      setNeedsBackend(false);
     } finally {
       setBusy(false);
     }
@@ -267,18 +286,6 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
                 <form onSubmit={handleVerifyOtp} className="mt-5 space-y-3">
                   <div className="rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs text-teal-950 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200">
                     {statusMsg}
-                    {previewOtp && (
-                      <div className="mt-2 flex items-center justify-between rounded-lg bg-white px-3 py-1.5 font-mono-code text-sm font-extrabold text-[#0f2a4a] border border-teal-200 dark:bg-slate-900 dark:text-teal-300">
-                        <span>Preview Code: {previewOtp}</span>
-                        <button
-                          type="button"
-                          onClick={() => setOtp(previewOtp)}
-                          className="text-[10px] font-sans font-bold text-[#0d9488] underline"
-                        >
-                          Autofill
-                        </button>
-                      </div>
-                    )}
                   </div>
 
                   <div>
@@ -318,13 +325,45 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
                       setOtpSent(false);
                       setOtp('');
                       setErrorMsg('');
-                      setPreviewOtp(null);
                     }}
                     className="w-full text-center text-xs font-semibold text-slate-500 hover:text-[#0d9488]"
                   >
                     Use a different email
                   </button>
                 </form>
+              )}
+
+              {/* Real Gmail Email Backend Connector (Zero Fake OTPs) */}
+              {(needsBackend || showBackendSetup) && (
+                <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-[11px] space-y-2 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  <div className="font-bold text-amber-950 dark:text-amber-200">
+                    Live Gmail OTP Backend (1-Time Free Setup)
+                  </div>
+                  <p className="leading-relaxed text-amber-900 dark:text-amber-200/90">
+                    Deploy <strong>workers/apps-script-mailer/Code.gs</strong> at <strong>script.google.com</strong> (takes 60 sec, ₹0 cost) and paste your Web App URL below to send real OTP &amp; PDF emails:
+                  </p>
+                  <div className="flex gap-1.5">
+                    <input
+                      type="url"
+                      value={backendUrl}
+                      onChange={(e) => setBackendUrl(e.target.value)}
+                      placeholder="https://script.google.com/macros/s/.../exec"
+                      className="flex-1 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 font-mono-code text-[10px] text-slate-900 dark:border-amber-700 dark:bg-slate-950 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await setConfiguredEmailBackend(backendUrl);
+                        setNeedsBackend(!backendUrl.trim());
+                        setErrorMsg('');
+                        setStatusMsg(backendUrl.trim() ? 'Live email backend saved — click Send 6-Digit OTP!' : '');
+                      }}
+                      className="rounded-lg bg-[#0f2a4a] px-2.5 py-1.5 text-[10px] font-bold text-white"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </div>
               )}
 
               <ul className="mt-5 space-y-2 border-t border-slate-200 pt-4 text-[11px] text-slate-600 dark:border-slate-800 dark:text-slate-400">

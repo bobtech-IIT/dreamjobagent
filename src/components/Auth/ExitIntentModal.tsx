@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { X, Gift, CheckCircle2, Mail } from 'lucide-react';
-import { isValidEmail } from '../../security/otpAuth';
-import { setKv } from '../../db/database';
+import { X, Gift, CheckCircle2, Mail, FileDown, AlertTriangle } from 'lucide-react';
+import { sendPromptGuideEmail } from '../../security/otpAuth';
 
 interface ExitIntentModalProps {
   open: boolean;
@@ -10,20 +9,21 @@ interface ExitIntentModalProps {
 
 export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose }) => {
   const [email, setEmail] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string; needsBackend?: boolean } | null>(null);
 
   if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidEmail(email)) {
-      setError('Please enter a valid email address.');
-      return;
+    setSending(true);
+    setResult(null);
+    try {
+      const res = await sendPromptGuideEmail(email);
+      setResult(res);
+    } finally {
+      setSending(false);
     }
-    setError('');
-    await setKv('exit_lead_email', { email: email.trim().toLowerCase(), ts: Date.now() });
-    setSubmitted(true);
   };
 
   return (
@@ -43,16 +43,16 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
           <X className="h-4 w-4" />
         </button>
 
-        {!submitted ? (
+        {!result?.ok ? (
           <>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-[#0d9488] border border-teal-200 dark:bg-teal-950 dark:border-teal-800">
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-[#0d9488] dark:border-teal-800 dark:bg-teal-950">
               <Gift className="h-5 w-5" />
             </div>
             <h2 id="exit-modal-title" className="mt-3 text-xl font-extrabold text-[#0f2a4a] dark:text-white">
-              Wait — Grab a Free Referral Guide + ₹200 Coupon
+              Free Prompt Engineering Guide (PDF) + ₹200 Coupon
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Not ready to sign in yet? Leave your email to get our <strong>LinkedIn Referral Prompt Engineering Guide</strong> plus coupon code <strong>OMG200</strong>.
+              Enter your email to receive the actual <strong>OMG-Prompt-Engineering-Guide.pdf</strong> + coupon <strong>OMG200</strong> in your inbox.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-2.5">
@@ -62,44 +62,57 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="you@gmail.com"
                   className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                   required
                 />
               </div>
-              {error && <p className="text-[11px] font-semibold text-rose-600">{error}</p>}
+
+              {result && !result.ok && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-950 space-y-2 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  <div className="flex items-start gap-1.5 font-semibold">
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                    <span>{result.message}</span>
+                  </div>
+                  <a
+                    href="./OMG-Prompt-Engineering-Guide.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0f2a4a] px-3 py-1.5 text-[11px] font-bold text-white"
+                  >
+                    <FileDown className="h-3.5 w-3.5" /> Download PDF Directly
+                  </a>
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white hover:bg-[#0f766e]"
+                disabled={sending}
+                className="w-full rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white hover:bg-[#0f766e] disabled:opacity-60"
               >
-                Send My Free Guide &amp; Coupon
+                {sending ? 'Sending Real Email...' : 'Email Me the PDF & Coupon'}
               </button>
             </form>
-            <p className="mt-2.5 text-center text-[10px] text-slate-400">
-              No spam. Zero credit card required.
-            </p>
           </>
         ) : (
-          <div className="space-y-3 text-center py-2">
+          <div className="space-y-3 py-2 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#0d9488]" />
-            <h2 className="text-lg font-extrabold text-[#0f2a4a] dark:text-white">Unlocked for {email}</h2>
-            <div className="rounded-xl border border-dashed border-teal-400 bg-teal-50 p-3 dark:bg-teal-950/40">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
-                Your Coupon Code
-              </div>
-              <div className="mt-1 font-mono-code text-xl font-extrabold text-[#0f2a4a] dark:text-white">
-                OMG200
-              </div>
-            </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400">
-              <strong>Starter Prompt:</strong> &ldquo;Write a 40-word zero-ask LinkedIn note to a Senior Director at [Company] before applying for [Role]. Reference one shared focus area.&rdquo;
-            </p>
+            <h2 className="text-lg font-extrabold text-[#0f2a4a] dark:text-white">Sent to {email}!</h2>
+            <p className="text-xs text-slate-600 dark:text-slate-400">{result.message}</p>
+            <a
+              href="./OMG-Prompt-Engineering-Guide.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white"
+            >
+              <FileDown className="h-3.5 w-3.5" /> Also Open PDF Now
+            </a>
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-xl bg-[#0f2a4a] py-2 text-xs font-bold text-white"
+              className="block w-full rounded-xl bg-[#0f2a4a] py-2 text-xs font-bold text-white"
             >
-              Back to Home
+              Done
             </button>
           </div>
         )}
