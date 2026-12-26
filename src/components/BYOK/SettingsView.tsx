@@ -135,7 +135,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const resolveCurrentKey = async (): Promise<string> => {
     if (apiKeyInput.trim()) return apiKeyInput.trim();
-    if (byok.encryptedKeyCipher && byok.encryptedKeyIv && byok.encryptedKeySalt) {
+    if (
+      provider === byok.provider &&
+      byok.encryptedKeyCipher &&
+      byok.encryptedKeyIv &&
+      byok.encryptedKeySalt
+    ) {
       return decryptApiKey(
         {
           cipher: byok.encryptedKeyCipher,
@@ -213,13 +218,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleSaveByokConfig = async () => {
     try {
-      let encryptedFields: Partial<BYOKConfig> = {
-        encryptedKeyCipher: byok.encryptedKeyCipher,
-        encryptedKeyIv: byok.encryptedKeyIv,
-        encryptedKeySalt: byok.encryptedKeySalt,
-        usesPassphrase: byok.usesPassphrase,
-        hasKey: byok.hasKey
-      };
+      const sameProvider = provider === byok.provider;
+      let encryptedFields: Partial<BYOKConfig> = sameProvider
+        ? {
+            encryptedKeyCipher: byok.encryptedKeyCipher,
+            encryptedKeyIv: byok.encryptedKeyIv,
+            encryptedKeySalt: byok.encryptedKeySalt,
+            usesPassphrase: byok.usesPassphrase,
+            hasKey: byok.hasKey
+          }
+        : {
+            encryptedKeyCipher: undefined,
+            encryptedKeyIv: undefined,
+            encryptedKeySalt: undefined,
+            usesPassphrase: false,
+            hasKey: false
+          };
       const typed = apiKeyInput.trim();
       if (typed) {
         const enc = await encryptApiKey(typed, passphrase);
@@ -232,7 +246,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         };
       }
       if (provider === 'demo') {
-        encryptedFields.hasKey = false;
+        encryptedFields = {
+          encryptedKeyCipher: undefined,
+          encryptedKeyIv: undefined,
+          encryptedKeySalt: undefined,
+          usesPassphrase: false,
+          hasKey: false
+        };
       }
 
       const next: BYOKConfig = {

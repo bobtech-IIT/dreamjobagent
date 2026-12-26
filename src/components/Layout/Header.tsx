@@ -10,7 +10,7 @@ import {
   X,
   Moon,
   Sun,
-  LogOut
+  ShoppingBag
 } from 'lucide-react';
 import type { AppView, BYOKConfig } from '../../types';
 import { getActiveModelDisplayLabel } from '../../ai/catalog';
@@ -23,7 +23,6 @@ interface HeaderProps {
   darkMode: boolean;
   onToggleDark: () => void;
   onExportXlsx: () => void;
-  onSignOut: () => void;
   sentCount: number;
   shortlistCount: number;
 }
@@ -35,7 +34,6 @@ export const Header: React.FC<HeaderProps> = ({
   darkMode,
   onToggleDark,
   onExportXlsx,
-  onSignOut,
   sentCount,
   shortlistCount
 }) => {
@@ -164,12 +162,12 @@ export const Header: React.FC<HeaderProps> = ({
 
           <button
             type="button"
-            onClick={onSignOut}
-            aria-label="Sign out"
-            title="Sign out"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-rose-300 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-rose-400"
+            onClick={() => handleNav('checkout')}
+            aria-label="Buy OMG Agent lifetime license for ₹999 on Topmate"
+            className="hidden items-center gap-1 rounded-lg bg-[#0f2a4a] px-2.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#1a3f6b] transition md:inline-flex dark:bg-teal-700 dark:hover:bg-teal-600"
           >
-            <LogOut className="h-4 w-4" />
+            <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Get ₹999</span>
           </button>
 
           <button

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface OmgLogoProps {
   size?: 'sm' | 'md' | 'lg';
@@ -17,6 +17,7 @@ export const OmgLogo: React.FC<OmgLogoProps> = ({
   inverted = false,
   className = ''
 }) => {
+  const gradId = `omgBadgeGrad-${useId().replace(/:/g, '')}`;
   const dims =
     size === 'sm'
       ? { icon: 34, title: 'text-base', mission: 'text-[9px] tracking-[0.16em]' }
@@ -36,12 +37,12 @@ export const OmgLogo: React.FC<OmgLogoProps> = ({
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="omgBadgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor={inverted ? '#0d9488' : '#0f2a4a'} />
             <stop offset="100%" stopColor={inverted ? '#0f2a4a' : '#134e4a'} />
           </linearGradient>
         </defs>
-        <rect width="64" height="64" rx="15" fill="url(#omgBadgeGrad)" />
+        <rect width="64" height="64" rx="15" fill={`url(#${gradId})`} />
         <circle cx="30" cy="34" r="18" stroke="rgba(255,255,255,0.24)" strokeWidth="2.5" />
         <rect x="15" y="24" width="30" height="21" rx="4" stroke="#ffffff" strokeWidth="3" />
         <path

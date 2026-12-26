@@ -76,6 +76,7 @@ export const IngestView: React.FC<IngestViewProps> = ({
     let aiEmail = '';
     let aiNote = '';
     let resolvedTitle = cleanTitle;
+    let usedFallback = false;
 
     try {
       const adapter = getAdapter(byok.provider);
@@ -110,6 +111,7 @@ Context: ${(input.jdText || '').slice(0, 500)}`;
       if (parsed.linkedinNote) aiNote = parsed.linkedinNote.slice(0, 300);
     } catch (err) {
       if (byok.provider !== 'demo') {
+        usedFallback = true;
         onNotify(formatFriendlyAiError(err, PROVIDER_CATALOG[byok.provider].shortName), 'warn');
       }
     }
@@ -134,7 +136,12 @@ Context: ${(input.jdText || '').slice(0, 500)}`;
       cvFile,
       emailBody: '',
       linkedinNote: '',
-      source: byok.provider === 'demo' ? 'Demo Engine' : `BYOK (${PROVIDER_CATALOG[byok.provider].shortName})`,
+      source:
+        byok.provider === 'demo'
+          ? 'Demo Engine'
+          : usedFallback
+            ? `Demo Fallback (${PROVIDER_CATALOG[byok.provider].shortName} Error)`
+            : `BYOK (${PROVIDER_CATALOG[byok.provider].shortName})`,
       createdAt: Date.now()
     };
     rec.emailBody = aiEmail || buildPlainTextEmail(rec, profile);
@@ -331,7 +338,7 @@ Context: ${(input.jdText || '').slice(0, 500)}`;
               onClick={handleRunSingle}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-4 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-[#0f766e]"
             >
-              <Play className="h-4 w-4" /> Run 6-Stage Engine &amp; Generate Drafts
+              <Play className="h-4 w-4" /> Run 5-Stage Engine &amp; Generate Drafts
             </button>
           </div>
         )}

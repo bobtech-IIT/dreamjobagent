@@ -274,7 +274,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">6-Stage Precision Pipeline Map</h2>
+            <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">5-Stage Precision Pipeline Map</h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">Deterministic rules + user BYOK AI execution — strictly human-in-the-loop</p>
           </div>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-[#0f2a4a] dark:bg-slate-800 dark:text-teal-300">

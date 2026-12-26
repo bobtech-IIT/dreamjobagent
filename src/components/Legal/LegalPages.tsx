@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { AppView, LicenseState } from '../../types';
 import { LEGAL_CONFIG } from '../../constants/legal';
+import { DemoWalkthroughPlayer } from '../Auth/DemoWalkthroughPlayer';
 
 interface LegalPageProps {
   view: 'about' | 'privacy' | 'terms' | 'refund' | 'checkout';
@@ -162,22 +163,52 @@ export const LegalPages: React.FC<LegalPageProps> = ({
               />
             </div>
             <div className="flex items-end">
-              <button
-                type="button"
-                disabled={!consentChecked}
-                onClick={handlePayClick}
-                className="w-full rounded-xl bg-[#0d9488] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#0f766e] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+              <a
+                href={consentChecked ? LEGAL_CONFIG.topmateUrl : undefined}
+                target={consentChecked ? '_blank' : undefined}
+                rel={consentChecked ? 'noopener noreferrer' : undefined}
+                aria-disabled={!consentChecked}
+                onClick={(e) => {
+                  if (!consentChecked) {
+                    e.preventDefault();
+                    return;
+                  }
+                  handlePayClick();
+                }}
+                className={`block w-full rounded-xl px-5 py-2.5 text-center text-sm font-bold shadow-sm transition ${
+                  consentChecked
+                    ? 'bg-[#0d9488] text-white hover:bg-[#0f766e]'
+                    : 'cursor-not-allowed bg-slate-300 text-slate-600 dark:bg-slate-700 dark:text-slate-400'
+                }`}
               >
-                {consentChecked ? `Pay ${LEGAL_CONFIG.priceLabel} (Demo Gate Approved)` : `Check Box Above to Unlock Pay ${LEGAL_CONFIG.priceLabel}`}
-              </button>
+                {consentChecked
+                  ? `Get Lifetime Access — ${LEGAL_CONFIG.priceLabel} on Topmate →`
+                  : `Check Box Above to Unlock Pay ${LEGAL_CONFIG.priceLabel}`}
+              </a>
             </div>
           </div>
 
           {checkoutDone && (
             <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
-              Consent timestamp recorded locally (<span className="font-mono-code">{license.consentTimestamp}</span>). Active license status: <strong>{license.licenseKey}</strong> ({license.deviceCount}/{license.maxDevices} devices).
+              Consent timestamp recorded locally (<span className="font-mono-code">{license.consentTimestamp}</span>). Opening Topmate checkout:{' '}
+              <a
+                href={LEGAL_CONFIG.topmateUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold underline"
+              >
+                {LEGAL_CONFIG.topmateUrl}
+              </a>
             </div>
           )}
+
+          {/* Looping Interactive Product Tour */}
+          <div className="mt-6">
+            <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Interactive 4-Scene Product Tour
+            </h2>
+            <DemoWalkthroughPlayer />
+          </div>
 
           <p className="mt-4 text-[11px] text-slate-500 dark:text-slate-400">
             Supported checkout platforms via unified webhook adapter: Razorpay (UPI/RuPay/Cards), Cosmofeed, Topmate, Gumroad, and Lemon Squeezy.

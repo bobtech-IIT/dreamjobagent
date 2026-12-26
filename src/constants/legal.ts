@@ -1,8 +1,9 @@
 export const LEGAL_CONFIG = {
   productName: 'OMG Agent',
-  tagline: 'Dream Job Agent — Career & Referral Workflow Automation',
+  tagline: 'Jobs. Referrals. Faster. — Career & Referral Workflow Automation',
   priceLabel: '₹999/-',
   priceUsdEquiv: '$15–$19 USD',
+  topmateUrl: 'https://topmate.io/buildwithbabu/2484395',
   legalEntity: '[Legal Entity Name]',
   registeredAddress: '[Registered Address]',
   gstin: '[GSTIN / Non-GST Declaration]',
