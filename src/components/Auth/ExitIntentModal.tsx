@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { X, Gift, CheckCircle2, Mail, FileDown, AlertTriangle } from 'lucide-react';
-import { sendPromptGuideEmail } from '../../security/otpAuth';
+import { X, Gift, CheckCircle2, Mail, FileDown, Copy } from 'lucide-react';
+import { isValidEmail, sendPromptGuideEmail } from '../../security/otpAuth';
+import { setKv } from '../../db/database';
+import { LEGAL_CONFIG } from '../../constants/legal';
 
 interface ExitIntentModalProps {
   open: boolean;
@@ -9,20 +11,29 @@ interface ExitIntentModalProps {
 
 export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose }) => {
   const [email, setEmail] = useState('');
-  const [sending, setSending] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string; needsBackend?: boolean } | null>(null);
+  const [unlocked, setUnlocked] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
 
   if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSending(true);
-    setResult(null);
+    const clean = email.trim().toLowerCase();
+    if (!isValidEmail(clean)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    setBusy(true);
+    setError('');
     try {
-      const res = await sendPromptGuideEmail(email);
-      setResult(res);
+      await setKv('exit_lead_email', { email: clean, ts: Date.now() });
+      // Silently trigger live email delivery if an email backend is configured; never show developer warnings
+      sendPromptGuideEmail(clean).catch(() => {});
+      setUnlocked(true);
     } finally {
-      setSending(false);
+      setBusy(false);
     }
   };
 
@@ -43,7 +54,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
           <X className="h-4 w-4" />
         </button>
 
-        {!result?.ok ? (
+        {!unlocked ? (
           <>
             <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-[#0d9488] dark:border-teal-800 dark:bg-teal-950">
               <Gift className="h-5 w-5" />
@@ -52,7 +63,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
               Free Prompt Engineering Guide (PDF) + ₹200 Coupon
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Enter your email to receive the actual <strong>OMG-Prompt-Engineering-Guide.pdf</strong> + coupon <strong>OMG200</strong> in your inbox.
+              Enter your email to instantly unlock our <strong>5 Battle-Tested LinkedIn Referral Prompts (PDF)</strong> plus discount coupon <strong>OMG200</strong>.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-2.5">
@@ -67,53 +78,65 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
                   required
                 />
               </div>
-
-              {result && !result.ok && (
-                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-950 space-y-2 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-                  <div className="flex items-start gap-1.5 font-semibold">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                    <span>{result.message}</span>
-                  </div>
-                  <a
-                    href="./OMG-Prompt-Engineering-Guide.pdf"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#0f2a4a] px-3 py-1.5 text-[11px] font-bold text-white"
-                  >
-                    <FileDown className="h-3.5 w-3.5" /> Download PDF Directly
-                  </a>
-                </div>
-              )}
-
+              {error && <p className="text-[11px] font-semibold text-rose-600">{error}</p>}
               <button
                 type="submit"
-                disabled={sending}
+                disabled={busy}
                 className="w-full rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white hover:bg-[#0f766e] disabled:opacity-60"
               >
-                {sending ? 'Sending Real Email...' : 'Email Me the PDF & Coupon'}
+                {busy ? 'Unlocking...' : 'Unlock Free PDF & ₹200 Coupon'}
               </button>
             </form>
+            <p className="mt-2.5 text-center text-[10px] text-slate-400">
+              Instant download · Zero spam · No credit card required.
+            </p>
           </>
         ) : (
-          <div className="space-y-3 py-2 text-center">
+          <div className="space-y-3.5 py-2 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#0d9488]" />
-            <h2 className="text-lg font-extrabold text-[#0f2a4a] dark:text-white">Sent to {email}!</h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400">{result.message}</p>
+            <h2 className="text-lg font-extrabold text-[#0f2a4a] dark:text-white">
+              Unlocked for {email}!
+            </h2>
+
+            <div className="rounded-xl border-2 border-dashed border-teal-400 bg-teal-50 p-3 dark:bg-teal-950/40">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
+                Your Topmate Discount Coupon
+              </div>
+              <div className="mt-1 flex items-center justify-center gap-2">
+                <span className="font-mono-code text-xl font-extrabold tracking-wider text-[#0f2a4a] dark:text-white">
+                  OMG200
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText('OMG200');
+                    setCopied(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-white px-2 py-1 text-[10px] font-bold text-[#0f2a4a]"
+                >
+                  <Copy className="h-3 w-3" /> {copied ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+            </div>
+
             <a
               href="./OMG-Prompt-Engineering-Guide.pdf"
+              download="OMG-Prompt-Engineering-Guide.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white hover:bg-[#0f766e]"
             >
-              <FileDown className="h-3.5 w-3.5" /> Also Open PDF Now
+              <FileDown className="h-4 w-4" /> Download Prompt Engineering Guide (PDF)
             </a>
-            <button
-              type="button"
-              onClick={onClose}
-              className="block w-full rounded-xl bg-[#0f2a4a] py-2 text-xs font-bold text-white"
+
+            <a
+              href={LEGAL_CONFIG.topmateUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full rounded-xl bg-[#0f2a4a] py-2 text-xs font-bold text-white hover:bg-[#1a3f6b]"
             >
-              Done
-            </button>
+              Apply OMG200 on Topmate →
+            </a>
           </div>
         )}
       </div>

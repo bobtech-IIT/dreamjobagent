@@ -125,21 +125,23 @@ export const HomeLoginScreen: React.FC<HomeLoginScreenProps> = ({
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
         <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 px-4 sm:px-6">
           <OmgLogo size="sm" showMission />
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => setExitOpen(true)}
-              className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#0d9488] sm:inline-flex dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:border-[#0d9488] whitespace-nowrap sm:px-3 sm:text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
             >
-              <Gift className="h-3.5 w-3.5 text-[#0d9488]" /> Free Guide &amp; Coupon
+              <Gift className="h-3.5 w-3.5 text-[#0d9488]" />
+              <span className="hidden sm:inline">Free Guide &amp; Coupon</span>
+              <span className="sm:hidden">Free Guide</span>
             </button>
             <a
               href={LEGAL_CONFIG.topmateUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f2a4a] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1a3f6b] dark:bg-[#0d9488]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#0f2a4a] px-3 py-1.5 text-[11px] font-bold text-white whitespace-nowrap hover:bg-[#1a3f6b] sm:px-3.5 sm:text-xs dark:bg-[#0d9488]"
             >
-              Get Lifetime — ₹999
+              Get ₹999
             </a>
           </div>
         </div>

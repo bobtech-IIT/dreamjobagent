@@ -22,6 +22,7 @@ interface LegalPageProps {
   onNavigate: (view: AppView) => void;
   onWipeAllData: () => Promise<void>;
   onRecordCheckoutConsent: (timestamp: string, keyInput?: string) => void;
+  onActivateLicenseKey?: (key: string) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export const LegalPages: React.FC<LegalPageProps> = ({
@@ -30,12 +31,23 @@ export const LegalPages: React.FC<LegalPageProps> = ({
   onBack,
   onNavigate,
   onWipeAllData,
-  onRecordCheckoutConsent
+  onRecordCheckoutConsent,
+  onActivateLicenseKey
 }) => {
   const [consentChecked, setConsentChecked] = useState(false);
   const [keyInput, setKeyInput] = useState('');
+  const [keyMsg, setKeyMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [wiping, setWiping] = useState(false);
   const [checkoutDone, setCheckoutDone] = useState(false);
+
+  const handleActivateKey = async () => {
+    if (!keyInput.trim() || !onActivateLicenseKey) return;
+    const res = await onActivateLicenseKey(keyInput);
+    setKeyMsg({
+      ok: res.ok,
+      text: res.ok ? 'License key verified & Lifetime Pro activated!' : res.error || 'Invalid license key.'
+    });
+  };
 
   const handleWipe = async () => {
     const confirmed = window.confirm(
@@ -151,16 +163,37 @@ export const LegalPages: React.FC<LegalPageProps> = ({
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label htmlFor="license-restore-input" className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Optional: Enter Issued License Key to Activate
+                Already Purchased? Activate Issued License Key
               </label>
-              <input
-                id="license-restore-input"
-                type="text"
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value)}
-                placeholder="OMG-XXXX-XXXX-XXXX"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono-code text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
+              <div className="flex gap-1.5">
+                <input
+                  id="license-restore-input"
+                  type="text"
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleActivateKey();
+                    }
+                  }}
+                  placeholder="OMG-XXXX-XXXX-XXXX"
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono-code text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={handleActivateKey}
+                  disabled={!keyInput.trim() || !onActivateLicenseKey}
+                  className="rounded-xl bg-[#0f2a4a] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#1a3f6b] disabled:opacity-50"
+                >
+                  Activate
+                </button>
+              </div>
+              {keyMsg && (
+                <p className={`mt-1 text-[11px] font-semibold ${keyMsg.ok ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600'}`}>
+                  {keyMsg.text}
+                </p>
+              )}
             </div>
             <div className="flex items-end">
               <a
@@ -319,57 +352,113 @@ export const LegalPages: React.FC<LegalPageProps> = ({
         </section>
       )}
 
-      {/* ==================== SURFACE 6: TERMS & REFUND POLICY ==================== */}
-      {(view === 'terms' || view === 'refund') && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900 space-y-5">
+      {/* ==================== SURFACE 6A: TERMS OF SERVICE ==================== */}
+      {view === 'terms' && (
+        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-3">
-            {view === 'terms' ? (
-              <Scale className="h-7 w-7 text-[#0d9488]" />
-            ) : (
-              <RefreshCcw className="h-7 w-7 text-[#0d9488]" />
-            )}
+            <Scale className="h-7 w-7 text-[#0d9488]" />
             <div>
-              <h1 className="text-2xl font-extrabold text-[#0f2a4a] dark:text-white">
-                {view === 'terms' ? 'Terms of Service' : 'Refund & Chargeback Policy'}
-              </h1>
+              <h1 className="text-2xl font-extrabold text-[#0f2a4a] dark:text-white">Terms of Service</h1>
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                Consumer Protection (E-Commerce) Rules Compliant · {LEGAL_CONFIG.productName} v1.x
+                Effective {LEGAL_CONFIG.year} · {LEGAL_CONFIG.legalEntity} · {LEGAL_CONFIG.productName} v1.x
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+            <div>
+              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">1. License Grant &amp; &ldquo;Lifetime&rdquo; Definition</h2>
+              <p className="mt-1">
+                Upon purchasing a one-time license ({LEGAL_CONFIG.priceLabel}), {LEGAL_CONFIG.legalEntity} grants you a personal, non-transferable, non-exclusive license to use <strong>{LEGAL_CONFIG.productName} v1.x</strong> across up to 3 browser devices. &ldquo;Lifetime&rdquo; means lifetime access to OMG Agent v1.x updates with a minimum 3-year static hosting commitment plus an offline bundle fallback.
+              </p>
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">2. Software Access Only (BYOK AI)</h2>
+              <p className="mt-1">{LEGAL_CONFIG.coreStatement}</p>
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">3. Acceptable Use &amp; Platform Compliance</h2>
+              <p className="mt-1">
+                You agree not to use OMG Agent for unauthorized scraping, automated LinkedIn botting, mass unsolicited spam, or reselling/redistributing the software. All outreach actions remain strictly human-in-the-loop and initiated by you.
+              </p>
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">4. Intellectual Property &amp; Limitation of Liability</h2>
+              <p className="mt-1">
+                All UI code, brand assets, and workflow templates remain the intellectual property of {LEGAL_CONFIG.legalEntity}. OMG Agent is provided &ldquo;as is&rdquo;; we do not guarantee job interviews, hiring outcomes, or third-party AI provider uptime. Total liability is capped at the one-time license fee paid ({LEGAL_CONFIG.priceLabel}).
+              </p>
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">5. Governing Law &amp; Contact</h2>
+              <p className="mt-1">
+                These terms are governed by the laws of India. Questions or notices:{' '}
+                <a href={`mailto:${LEGAL_CONFIG.supportEmail}`} className="text-[#0d9488] underline">
+                  {LEGAL_CONFIG.supportEmail}
+                </a>
+                .
+              </p>
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('refund')}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-[#0f2a4a] hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                View Refund Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('checkout')}
+                className="rounded-lg bg-[#0f2a4a] px-3 py-1.5 font-semibold text-white hover:bg-[#1a3f6b] dark:bg-[#0d9488]"
+              >
+                View Pre-Checkout Disclosures
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ==================== SURFACE 6B: REFUND POLICY ==================== */}
+      {view === 'refund' && (
+        <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center gap-3">
+            <RefreshCcw className="h-7 w-7 text-[#0d9488]" />
+            <div>
+              <h1 className="text-2xl font-extrabold text-[#0f2a4a] dark:text-white">Refund &amp; Chargeback Policy</h1>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                Indian Consumer Protection (E-Commerce) Rules Compliant · {LEGAL_CONFIG.productName} v1.x
               </p>
             </div>
           </div>
 
           <div className="space-y-4 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950">
-              <strong className="text-[#0f2a4a] dark:text-white">Definition of &ldquo;Lifetime Access&rdquo;:</strong>{' '}
-              &ldquo;Lifetime&rdquo; means lifetime access to <strong>OMG Agent v1.x</strong> software updates, with a minimum 3-year cloud static hosting commitment plus a downloadable offline bundle fallback so you can run the app indefinitely on your own device.
+              <strong className="text-[#0f2a4a] dark:text-white">7-Day Technical Defect Refund Guarantee:</strong>{' '}
+              We offer a transparent <strong>7-day refund</strong> strictly for verified technical defects unresolved by our support team within 72 hours, or prior to license key activation.
             </div>
-
             <div>
-              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">BYOK Scope &amp; Platform Guardrails</h2>
-              <p className="mt-1">{LEGAL_CONFIG.coreStatement}</p>
-              <p className="mt-2">
-                Users agree not to use OMG Agent for unauthorized scraping, automated botting, or bulk unsolicited spam. All outreach remains strictly human-in-the-loop.
+              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">Non-Refundable Scenarios</h2>
+              <p className="mt-1">
+                Because OMG Agent is a self-service digital BYOK software license with 2 free trial searches before purchase, third-party AI free-tier rate limits, missing personal API keys, or change-of-mind after license activation do not constitute a software defect.
               </p>
             </div>
-
             <div>
-              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">7-Day Technical Defect Refund Policy</h2>
+              <h2 className="text-sm font-bold text-[#0f2a4a] dark:text-white">How to Request a Refund</h2>
               <p className="mt-1">
-                We offer a transparent <strong>7-day refund</strong> strictly for verified technical defects unresolved by our support team within 72 hours (or prior to license activation). Because third-party AI API quotas are outside our control, free-tier rate limits or missing API keys do not constitute a software defect. Contact{' '}
+                Email{' '}
                 <a href={`mailto:${LEGAL_CONFIG.supportEmail}`} className="text-[#0d9488] underline">
                   {LEGAL_CONFIG.supportEmail}
                 </a>{' '}
-                with your invoice reference.
+                within 7 days of purchase with your Topmate/Razorpay receipt ID and a brief description/screenshot of the technical issue. Approved refunds process back to the original payment method within 5–7 business days.
               </p>
             </div>
-
             <div className="flex gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => onNavigate(view === 'terms' ? 'refund' : 'terms')}
+                onClick={() => onNavigate('terms')}
                 className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-[#0f2a4a] hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                View {view === 'terms' ? 'Refund Policy' : 'Terms of Service'}
+                View Terms of Service
               </button>
               <button
                 type="button"

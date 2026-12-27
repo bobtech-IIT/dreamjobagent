@@ -171,7 +171,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               Command Center
             </h1>
             <p className="max-w-xl text-xs text-slate-600 sm:text-sm dark:text-slate-400">
-              Turn cold roles into warm referrals with <strong>Bounce Loop</strong>, <strong>Smart CV</strong>, and your unified <strong>CRM</strong>.
+              Turn cold roles into warm referrals with <strong>Top 3 Referees</strong>, <strong>Bounce Loop</strong>, and your unified <strong>CRM</strong>.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">

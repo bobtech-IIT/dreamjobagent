@@ -70,9 +70,9 @@ export const Header: React.FC<HeaderProps> = ({
           <OmgLogo size="sm" showMission />
         </button>
 
-        {/* Clean Desktop Nav */}
+        {/* Clean Desktop Nav — visible from md (768px) upward so desktop users never hunt in a hamburger menu */}
         <nav
-          className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 lg:flex dark:border-slate-800 dark:bg-slate-900"
+          className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 md:flex dark:border-slate-800 dark:bg-slate-900"
           aria-label="Primary Navigation"
         >
           {navItems.map((item) => {
@@ -157,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onToggleDark}
             aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-[#0f2a4a] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:text-[#0f2a4a] dark:border-slate-700 dark:bg-slate-900 dark:text-amber-400 dark:hover:text-amber-300"
           >
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -177,7 +177,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={() => setMobileOpen((p) => !p)}
             aria-label="Toggle mobile menu"
             aria-expanded={mobileOpen}
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 lg:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 md:hidden dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
             {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -185,7 +185,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-3 py-3 lg:hidden dark:border-slate-800 dark:bg-slate-950">
+        <div className="border-t border-slate-200 bg-white px-3 py-3 md:hidden dark:border-slate-800 dark:bg-slate-950">
           <div className="grid grid-cols-2 gap-1.5">
             {navItems.map((item) => (
               <button

@@ -38,16 +38,16 @@ export const PROVIDER_CATALOG: Record<BYOKProviderId, ProviderMeta> = {
     defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     keyPortalUrl: 'https://aistudio.google.com/apikey',
     keyPlaceholder: 'AIzaSy...',
-    freeTierSummary: 'Generous free tier (no card required for 4 Hydrogen, 3.8 Flash, 3.5 Flash-Lite & Gemma 4).',
-    defaultModelId: 'gemini-4-hydrogen',
+    freeTierSummary: 'Generous free tier via Google AI Studio (no card required for Flash & Gemma models).',
+    defaultModelId: 'gemini-2.5-flash',
     recommendedModels: [
-      { id: 'gemini-helium', label: 'Gemini Helium', tier: 'free', contextWindow: '1M' },
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash', tier: 'free', contextWindow: '1M' },
+      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite', tier: 'free', contextWindow: '1M' },
+      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash', tier: 'free', contextWindow: '1M' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', tier: 'paid', contextWindow: '1M' },
       { id: 'gemini-4-hydrogen', label: 'Gemini 4 Hydrogen', tier: 'free', contextWindow: '1M' },
       { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash', tier: 'free', contextWindow: '1M' },
-      { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite', tier: 'free', contextWindow: '1M' },
-      { id: 'gemma-4-27b-it', label: 'Gemma 4', tier: 'free', contextWindow: '128K' },
-      { id: 'gemini-carbon', label: 'Gemini Carbon (Paid Flagship)', tier: 'paid', contextWindow: '2M' },
-      { id: 'gemini-neon', label: 'Gemini Neon (Paid Flagship)', tier: 'paid', contextWindow: '2M' }
+      { id: 'gemma-4-27b-it', label: 'Gemma 4', tier: 'free', contextWindow: '128K' }
     ]
   },
   groq: {

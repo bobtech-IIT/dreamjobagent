@@ -122,26 +122,29 @@ export default function App() {
           db.contacts.toArray()
         ]);
 
-      let initialRecs = dbRecs;
-      if (initialRecs.length === 0) {
-        initialRecs = buildInitialSentRecords(savedProf);
-        await db.sentRecords.bulkPut(initialRecs);
-      }
-
-      let initialContacts = dbContacts;
-      if (initialContacts.length === 0) {
-        initialContacts = buildInitialContacts();
-        await db.contacts.bulkPut(initialContacts);
+      // Start fresh users with a clean workspace (no fake demo rows mixed with real contacts).
+      // Users can click "Load Sample" on Dashboard anytime to explore sample data.
+      let syncedProfile = savedProf;
+      if (savedSession && (savedProf.email === DEFAULT_PROFILE.email || !savedProf.email)) {
+        const derivedName = savedSession.email
+          .split('@')[0]
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+        syncedProfile = {
+          ...savedProf,
+          name: derivedName || 'Candidate',
+          email: savedSession.email
+        };
       }
 
       setByok(savedByok);
       setLicense(savedLic);
       setDarkMode(savedDark);
-      setProfile(savedProf);
+      setProfile(syncedProfile);
       setBridge(savedBridge);
       setSession(savedSession);
-      setRecords(initialRecs);
-      setContacts(initialContacts);
+      setRecords(dbRecs);
+      setContacts(dbContacts);
       setHydrated(true);
     })();
   }, []);
@@ -358,10 +361,27 @@ export default function App() {
   if (!session && !isLegalRoute) {
     return (
       <HomeLoginScreen
-        onAuthenticated={(newSession) => {
+        onAuthenticated={async (newSession) => {
           setSession(newSession);
+          // Sync signed-in email/name into Candidate Profile so "Alex Morgan" never leaks
+          if (profile.email === DEFAULT_PROFILE.email || !profile.email) {
+            const derivedName = newSession.email
+              .split('@')[0]
+              .replace(/[._-]+/g, ' ')
+              .replace(/\b\w/g, (c) => c.toUpperCase());
+            const updatedProf = {
+              ...profile,
+              name: derivedName || 'Candidate',
+              email: newSession.email
+            };
+            setProfile(updatedProf);
+            await setKv('candidate_profile', updatedProf);
+          }
           navigate('ingest');
-          notify(`Welcome, ${newSession.email}! You have ${Math.max(0, newSession.maxFreeFetches - newSession.freeFetchesUsed)} free referral searches.`, 'ok');
+          notify(
+            `Welcome, ${newSession.email}! You have ${Math.max(0, newSession.maxFreeFetches - newSession.freeFetchesUsed)} free referral searches.`,
+            'ok'
+          );
         }}
         onNavigateLegal={navigate}
       />
@@ -413,6 +433,7 @@ export default function App() {
             onNavigate={navigate}
             onWipeAllData={handleWipeAllData}
             onRecordCheckoutConsent={handleRecordConsent}
+            onActivateLicenseKey={handleActivateKey}
           />
         ) : view === 'settings' ? (
           <SettingsView
@@ -435,6 +456,7 @@ export default function App() {
             onConsumeFetch={handleConsumeFetch}
             onAddRecords={handleAddRecords}
             onBulkSaveContacts={handleBulkImportContacts}
+            onOpenSettings={() => navigate('settings')}
             onNotify={notify}
             onInspectRecord={(id) => {
               setInspectId(id);
@@ -497,7 +519,7 @@ export default function App() {
 
       {hydrated && (
         <OnboardingModal
-          open={!license.onboardingDismissed && view === 'dashboard'}
+          open={!license.onboardingDismissed && (view === 'ingest' || view === 'dashboard')}
           onAcknowledge={handleOnboardingAck}
         />
       )}
@@ -505,7 +527,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border px-4 py-3 text-xs font-semibold text-white shadow-xl ${
+          className={`fixed bottom-16 right-4 z-50 max-w-sm rounded-xl border px-4 py-3 text-xs font-semibold text-white shadow-xl ${
             toast.tone === 'err'
               ? 'border-rose-400 bg-rose-900'
               : toast.tone === 'warn'

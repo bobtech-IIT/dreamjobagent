@@ -99,44 +99,44 @@ export const SentLogView: React.FC<SentLogViewProps> = ({
         </div>
       </section>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
+      <div className="overflow-x-auto custom-scroll rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <table className="w-full table-auto border-collapse text-left text-xs">
+          <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
             <tr>
-              <th className="px-4 py-3">Company &amp; Role</th>
-              <th className="px-4 py-3">Insider</th>
-              <th className="px-4 py-3">Active Work Email</th>
-              <th className="px-4 py-3 text-center">Tries</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-3 py-3">Company &amp; Role</th>
+              <th className="px-3 py-3">Referee</th>
+              <th className="px-3 py-3">Work Email</th>
+              <th className="px-2 py-3 text-center">Try</th>
+              <th className="px-3 py-3">Status</th>
+              <th className="px-3 py-3 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
             {filtered.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td className="px-4 py-3 align-top">
+                <td className="max-w-[200px] px-3 py-3 align-top">
                   <div className="font-bold text-[#0f2a4a] dark:text-white">{r.company}</div>
                   <div className="text-[11px] text-slate-500">{r.role} {r.reqId && `(${r.reqId})`}</div>
                 </td>
-                <td className="px-4 py-3 align-top">
+                <td className="max-w-[160px] px-3 py-3 align-top">
                   <div className="font-semibold text-slate-800 dark:text-slate-200">{r.insider}</div>
-                  <div className="text-[11px] text-slate-500">{r.insiderTitle}</div>
+                  <div className="truncate text-[11px] text-slate-500">{r.insiderTitle}</div>
                 </td>
-                <td className="px-4 py-3 align-top">
-                  <div className={`font-mono-code text-[11px] ${r.status === 'dropped' ? 'line-through text-rose-600' : 'text-slate-800 dark:text-slate-200'}`}>
-                    {r.activeEmail}
+                <td className="max-w-[190px] px-3 py-3 align-top">
+                  <div className={`break-all font-mono-code text-[11px] ${r.status === 'dropped' ? 'line-through text-rose-600' : 'text-slate-800 dark:text-slate-200'}`}>
+                    {r.activeEmail || '—'}
                   </div>
                   <div className="text-[10px] text-slate-500">{r.pattern}</div>
                 </td>
-                <td className="px-4 py-3 align-top text-center font-mono-code font-bold">
+                <td className="px-2 py-3 align-top text-center font-mono-code font-bold">
                   {r.attempts}/3
                 </td>
-                <td className="px-4 py-3 align-top">
-                  <span className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${badgeClass(r.status)}`}>
+                <td className="px-3 py-3 align-top">
+                  <span className={`inline-block rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeClass(r.status)}`}>
                     {r.statusNote}
                   </span>
                 </td>
-                <td className="px-4 py-3 align-top text-right whitespace-nowrap">
+                <td className="px-3 py-3 align-top text-right whitespace-nowrap">
                   <div className="inline-flex items-center gap-1">
                     <button
                       type="button"
@@ -147,11 +147,11 @@ export const SentLogView: React.FC<SentLogViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      disabled={r.status === 'dropped'}
+                      disabled={r.status === 'dropped' || !r.activeEmail}
                       onClick={() => onBounceRetry(r.id)}
                       className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-40 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                     >
-                      <RotateCw className="h-3 w-3" /> Retry Next
+                      <RotateCw className="h-3 w-3" /> Retry
                     </button>
                     <button
                       type="button"

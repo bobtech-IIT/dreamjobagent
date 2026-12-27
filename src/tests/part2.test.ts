@@ -5,15 +5,13 @@ import { PROVIDER_CATALOG, getActiveModelDisplayLabel } from '../ai/catalog';
 import { DEFAULT_BYOK_CONFIG } from '../db/database';
 
 describe('Part 2: BYOK AI Router, Catalog & Rate-Limit Queue', () => {
-  it('includes December 2026 Gemini lineup and free-tier providers', () => {
+  it('includes live Gemini 2.5 Flash & Dec 2026 models in catalog', () => {
     const geminiIds = PROVIDER_CATALOG.gemini.recommendedModels.map((m) => m.id);
-    expect(geminiIds).toContain('gemini-helium');
+    expect(geminiIds).toContain('gemini-2.5-flash');
+    expect(geminiIds).toContain('gemini-2.0-flash');
     expect(geminiIds).toContain('gemini-4-hydrogen');
     expect(geminiIds).toContain('gemini-3.8-flash');
-    expect(geminiIds).toContain('gemini-3.5-flash-lite');
     expect(geminiIds).toContain('gemma-4-27b-it');
-    expect(geminiIds).toContain('gemini-carbon');
-    expect(geminiIds).toContain('gemini-neon');
   });
 
   it('demo adapter generates deterministic JSON completion offline', async () => {

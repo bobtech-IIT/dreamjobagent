@@ -169,35 +169,55 @@ export const geminiAdapter: AIProviderAdapter = {
 
   async generateCompletion(prompt, apiKey, options, baseUrl, corsProxyUrl) {
     const base = (baseUrl || PROVIDER_CATALOG.gemini.defaultBaseUrl).replace(/\/$/, '');
-    const model = options.modelId || PROVIDER_CATALOG.gemini.defaultModelId;
-    const url = buildProxiedUrl(
-      `${base}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey.trim())}`,
-      corsProxyUrl
-    );
-    const body: Record<string, unknown> = {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: options.temperature ?? 0.4,
-        maxOutputTokens: options.maxTokens ?? 650,
-        ...(options.jsonMode ? { responseMimeType: 'application/json' } : {})
+    const requestedModel = options.modelId || PROVIDER_CATALOG.gemini.defaultModelId;
+    const { signal, cleanup } = createTimeoutSignal(25000, options.signal);
+
+    const callModel = async (model: string) => {
+      const url = buildProxiedUrl(
+        `${base}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey.trim())}`,
+        corsProxyUrl
+      );
+      const body: Record<string, unknown> = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: options.temperature ?? 0.4,
+          maxOutputTokens: options.maxTokens ?? 650,
+          ...(options.jsonMode ? { responseMimeType: 'application/json' } : {})
+        }
+      };
+      if (options.systemPrompt) {
+        body.systemInstruction = { parts: [{ text: options.systemPrompt }] };
       }
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal
+      });
     };
-    if (options.systemPrompt) {
-      body.systemInstruction = { parts: [{ text: options.systemPrompt }] };
+
+    try {
+      let res = await callModel(requestedModel);
+      // Auto-resolve to a live available Flash model if the configured model ID returns 404
+      if (res.status === 404) {
+        const liveModels = await this.listModels(apiKey, baseUrl, corsProxyUrl);
+        const fallback =
+          liveModels.find((m) => /flash/i.test(m.id) && !/thinking|vision/i.test(m.id))?.id ||
+          liveModels[0]?.id;
+        if (fallback && fallback !== requestedModel) {
+          res = await callModel(fallback);
+        }
+      }
+      if (!res.ok) throw new ProviderHttpError(res.status, res.statusText);
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!text) throw new Error('Gemini returned an empty response.');
+      return text;
+    } finally {
+      cleanup();
     }
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: options.signal
-    });
-    if (!res.ok) throw new ProviderHttpError(res.status, res.statusText);
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    if (!text) throw new Error('Gemini returned an empty response.');
-    return text;
   }
 };
 

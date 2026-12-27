@@ -1,4 +1,5 @@
 import { getKv, setKv } from '../db/database';
+import { verifySignedLicenseKey } from './licenseKey';
 
 export const MAX_FREE_FETCHES = 2;
 
@@ -230,8 +231,12 @@ export async function activateProSession(
   licenseKey: string
 ): Promise<{ ok: boolean; session?: OtpSession; error?: string }> {
   const clean = licenseKey.trim().toUpperCase();
-  if (!/^OMG-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(clean)) {
-    return { ok: false, error: 'Enter a valid license key (format: OMG-XXXX-XXXX-XXXX).' };
+  if (!verifySignedLicenseKey(clean)) {
+    return {
+      ok: false,
+      error:
+        'Invalid license key. Check your Topmate purchase email for your signed key (format: OMG-XXXX-XXXX-XXXX).'
+    };
   }
   const updated: OtpSession = {
     ...session,

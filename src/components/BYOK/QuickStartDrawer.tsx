@@ -24,7 +24,7 @@ const GUIDES: Array<{
     url: 'https://aistudio.google.com/apikey',
     steps: [
       'Sign in to Google AI Studio and click "Create API key".',
-      'Copy the AIzaSy... key (no credit card needed for Gemini 4 Hydrogen, 3.8 Flash, 3.5 Flash-Lite & Gemma 4).',
+      'Copy the AIzaSy... key (no credit card needed for Gemini 2.5 Flash, Gemini 2.0 Flash & Gemma models).',
       'Paste it into BYOK & Rules → click "Fetch Live Models" → "Test Connection".'
     ]
   },
