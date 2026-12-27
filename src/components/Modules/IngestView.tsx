@@ -37,6 +37,20 @@ import {
 import { getAdapter, formatFriendlyAiError } from '../../ai/adapters';
 import { decryptApiKey } from '../../security/keyVault';
 import { PROVIDER_CATALOG } from '../../ai/catalog';
+import { RecruiterQaKit } from './RecruiterQaKit';
+
+const JOB_BOARD_LINKS = [
+  { name: 'LinkedIn', url: 'https://www.linkedin.com/jobs/' },
+  { name: 'Naukri', url: 'https://www.naukri.com/' },
+  { name: 'Instahyre', url: 'https://www.instahyre.com/' },
+  { name: 'Wellfound', url: 'https://wellfound.com/jobs' },
+  { name: 'Indeed', url: 'https://in.indeed.com/' },
+  { name: 'Glassdoor', url: 'https://www.glassdoor.co.in/Job/' },
+  { name: 'Hirist', url: 'https://www.hirist.tech/' },
+  { name: 'Cutshort', url: 'https://cutshort.io/jobs' },
+  { name: 'Apple Jobs', url: 'https://jobs.apple.com/' },
+  { name: 'Microsoft Careers', url: 'https://careers.microsoft.com/' }
+];
 
 interface SandboxRow extends ReferralLeadCandidate {
   referenceRequest: string;
@@ -504,14 +518,33 @@ Do NOT invent fake placeholder names like "John Doe" or "Hiring Manager".`;
 
         <div className="mt-4 space-y-3">
           {tab === 'url' ? (
-            <input
-              aria-label="Job Posting URL"
-              type="url"
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://jobs.apple.com/en-us/details/200680912-1936/apple-tv-lead-india"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
+            <div className="space-y-2.5">
+              <input
+                aria-label="Job Posting URL"
+                type="url"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                placeholder="https://jobs.apple.com/en-us/details/200680912-1936/apple-tv-lead-india"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs text-slate-900 focus:border-[#0d9488] focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Open board:
+                </span>
+                {JOB_BOARD_LINKS.map((b) => (
+                  <a
+                    key={b.name}
+                    href={b.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-[#0d9488] hover:text-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                  >
+                    {b.name}
+                    <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
           ) : (
             <>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -751,6 +784,8 @@ Do NOT invent fake placeholder names like "John Doe" or "Hiring Manager".`;
           </div>
         </section>
       )}
+
+      <RecruiterQaKit company={company} role={role} onNotify={onNotify} />
 
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs dark:border-slate-700 dark:bg-slate-900/50">
         <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
