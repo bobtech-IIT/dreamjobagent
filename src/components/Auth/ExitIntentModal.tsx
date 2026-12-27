@@ -22,14 +22,13 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
     e.preventDefault();
     const clean = email.trim().toLowerCase();
     if (!isValidEmail(clean)) {
-      setError('Please enter a valid email address.');
+      setError('Enter a valid email address.');
       return;
     }
     setBusy(true);
     setError('');
     try {
       await setKv('exit_lead_email', { email: clean, ts: Date.now() });
-      // Silently trigger live email delivery if an email backend is configured; never show developer warnings
       sendPromptGuideEmail(clean).catch(() => {});
       setUnlocked(true);
     } finally {
@@ -48,7 +47,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close popup"
+          aria-label="Close dialog"
           className="absolute right-3.5 top-3.5 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
         >
           <X className="h-4 w-4" />
@@ -56,14 +55,14 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
 
         {!unlocked ? (
           <>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-[#0d9488] dark:border-teal-800 dark:bg-teal-950">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-[#0d9488] dark:border-teal-800 dark:bg-teal-950">
               <Gift className="h-5 w-5" />
             </div>
-            <h2 id="exit-modal-title" className="mt-3 text-xl font-extrabold text-[#0f2a4a] dark:text-white">
-              Free Prompt Engineering Guide (PDF) + ₹200 Coupon
+            <h2 id="exit-modal-title" className="mt-3 text-lg font-extrabold text-[#0f2a4a] dark:text-white">
+              Free Referral Prompts (PDF) + ₹200 Code
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Enter your email to instantly unlock our <strong>5 Battle-Tested LinkedIn Referral Prompts (PDF)</strong> plus discount coupon <strong>OMG200</strong>.
+              Get 5 short LinkedIn referral templates and discount code <strong>OMG200</strong>.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-4 space-y-2.5">
@@ -84,23 +83,23 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
                 disabled={busy}
                 className="w-full rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white hover:bg-[#0f766e] disabled:opacity-60"
               >
-                {busy ? 'Unlocking...' : 'Unlock Free PDF & ₹200 Coupon'}
+                {busy ? 'Preparing...' : 'Get PDF & Coupon'}
               </button>
             </form>
             <p className="mt-2.5 text-center text-[10px] text-slate-400">
-              Instant download · Zero spam · No credit card required.
+              Direct PDF download. No credit card needed.
             </p>
           </>
         ) : (
           <div className="space-y-3.5 py-2 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#0d9488]" />
             <h2 className="text-lg font-extrabold text-[#0f2a4a] dark:text-white">
-              Unlocked for {email}!
+              Ready for {email}
             </h2>
 
-            <div className="rounded-xl border-2 border-dashed border-teal-400 bg-teal-50 p-3 dark:bg-teal-950/40">
+            <div className="rounded-xl border border-dashed border-teal-400 bg-teal-50 p-3 dark:bg-teal-950/40">
               <div className="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
-                Your Topmate Discount Coupon
+                Topmate Discount Code
               </div>
               <div className="mt-1 flex items-center justify-center gap-2">
                 <span className="font-mono-code text-xl font-extrabold tracking-wider text-[#0f2a4a] dark:text-white">
@@ -126,7 +125,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
               rel="noopener noreferrer"
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] py-2.5 text-xs font-extrabold text-white hover:bg-[#0f766e]"
             >
-              <FileDown className="h-4 w-4" /> Download Prompt Engineering Guide (PDF)
+              <FileDown className="h-4 w-4" /> Download Prompt Guide (PDF)
             </a>
 
             <a
@@ -135,7 +134,7 @@ export const ExitIntentModal: React.FC<ExitIntentModalProps> = ({ open, onClose 
               rel="noopener noreferrer"
               className="block w-full rounded-xl bg-[#0f2a4a] py-2 text-xs font-bold text-white hover:bg-[#1a3f6b]"
             >
-              Apply OMG200 on Topmate →
+              Apply OMG200 on Topmate
             </a>
           </div>
         )}

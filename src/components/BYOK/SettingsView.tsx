@@ -196,7 +196,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         throw new Error(`Please enter your ${meta.shortName} API key first.`);
       }
       if (!meta.supportsBrowserCors && !corsProxyConsent) {
-        throw new Error('Enable optional CORS proxy consent below to test strict-CORS APIs in browser.');
+        throw new Error('Enable optional CORS proxy consent to test strict-CORS APIs in the browser.');
       }
       const adapter = getAdapter(provider);
       const res = await adapter.testConnection(

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, CheckCircle2, ArrowRight, KeyRound, X, Sparkles, PhoneCall } from 'lucide-react';
+import { Lock, CheckCircle2, ArrowRight, KeyRound, X, PhoneCall } from 'lucide-react';
 import { LEGAL_CONFIG } from '../../constants/legal';
 
 interface PaywallModalProps {
@@ -56,21 +56,21 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
         </button>
 
         <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
-          <Lock className="h-3 w-3" /> Free Quota ({used}/{max} Used)
+          <Lock className="h-3 w-3" /> Free Limit ({used}/{max} Used)
         </div>
 
         <h2 id="paywall-title" className="mt-3 text-xl font-extrabold text-[#0f2a4a] dark:text-white">
-          Unlock Unlimited Top-3 Referral Searches
+          Continue with Lifetime Access
         </h2>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-          Account <strong>{email}</strong> can upgrade once for <strong>₹999 lifetime access</strong> — zero monthly subscriptions, plus free Phase 2 updates.
+          <strong>{email}</strong> has used {used} of {max} free searches. Pay <strong>₹999 once</strong> for unlimited v1.x access. No recurring billing.
         </p>
 
         <ul className="mt-4 space-y-2 text-xs text-slate-700 dark:text-slate-300">
-          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> Unlimited Top-3 best-fit referral searches</li>
-          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> Live DNS MX verification &amp; 3-Try Bounce Loop</li>
-          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> 14-Column Excel CRM sync + Setup Guide PDF</li>
-          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> Use any API Key (Gemini, Groq, OpenRouter, Ollama)</li>
+          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> Unlimited top-3 referral searches</li>
+          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> Live DNS MX checks and 3-try bounce log</li>
+          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> 14-column Excel CRM sync and Setup Guide PDF</li>
+          <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#0d9488]" /> Use any API key (Gemini, Groq, OpenRouter, Ollama)</li>
         </ul>
 
         <a
@@ -79,21 +79,21 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
           rel="noopener noreferrer"
           className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#0f766e] transition"
         >
-          Upgrade to Lifetime — ₹999 on Topmate <ArrowRight className="h-4 w-4" />
+          Buy Lifetime License — ₹999 <ArrowRight className="h-4 w-4" />
         </a>
 
-        {/* High-Margin Upsell Card */}
-        <div className="mt-4 rounded-xl border border-teal-200 bg-teal-50/70 p-3.5 dark:border-teal-800 dark:bg-teal-950/30">
-          <div className="flex items-start justify-between gap-2">
+        {/* Clean 1:1 Advisory Option (Zero AI Marketing Jargon) */}
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950">
+          <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-teal-800 dark:text-teal-300">
-                <Sparkles className="h-3 w-3" /> Popular Add-On Upsell
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                1:1 Advisory
               </div>
               <div className="mt-0.5 text-xs font-extrabold text-[#0f2a4a] dark:text-white">
-                1:1 Executive Referral &amp; Resume Strategy Call
+                Executive Referral &amp; Resume Review
               </div>
-              <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-300">
-                Direct 1:1 review with a 20-year senior leader &amp; IIT alumnus to audit your target roles and outreach.
+              <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+                Private session with Babu Chakraborty (20-year senior leader, IIT alumnus) to audit your target roles and outreach.
               </p>
             </div>
             <a
@@ -109,7 +109,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
 
         <form onSubmit={handleActivate} className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <label htmlFor="paywall-key" className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-            <KeyRound className="h-3.5 w-3.5 text-[#0d9488]" /> Already purchased? Activate your signed license key
+            <KeyRound className="h-3.5 w-3.5 text-[#0d9488]" /> Activate License Key
           </label>
           <div className="flex gap-2">
             <input
@@ -125,7 +125,7 @@ export const PaywallModal: React.FC<PaywallModalProps> = ({
               disabled={loading || !keyInput.trim()}
               className="rounded-xl bg-[#0f2a4a] px-4 py-2 text-xs font-bold text-white hover:bg-[#1a3f6b] disabled:opacity-50"
             >
-              {loading ? '...' : 'Unlock'}
+              {loading ? '...' : 'Activate'}
             </button>
           </div>
           {error && <p className="mt-1.5 text-[11px] font-semibold text-rose-600">{error}</p>}

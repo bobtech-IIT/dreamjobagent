@@ -215,8 +215,8 @@ export const LegalPages: React.FC<LegalPageProps> = ({
                 }`}
               >
                 {consentChecked
-                  ? `Get Lifetime Access — ${LEGAL_CONFIG.priceLabel} on Topmate →`
-                  : `Check Box Above to Unlock Pay ${LEGAL_CONFIG.priceLabel}`}
+                  ? `Buy Lifetime License — ${LEGAL_CONFIG.priceLabel}`
+                  : `Accept Terms to Pay ${LEGAL_CONFIG.priceLabel}`}
               </a>
             </div>
           </div>

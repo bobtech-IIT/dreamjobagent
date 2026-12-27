@@ -72,7 +72,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onAcknow
               2
             </span>
             <span>
-              <strong>Start Free in &lt;90 Seconds:</strong> Plug in generous zero-cost keys from Google AI Studio (Gemini 4 Hydrogen / 3.8 Flash / Gemma 4), Groq, OpenRouter <code className="font-mono-code">:free</code>, or local Ollama.
+              <strong>Start Free in 60 Seconds:</strong> Connect free keys from Google AI Studio (Gemini 2.5 Flash), Groq, OpenRouter <code className="font-mono-code">:free</code>, or local Ollama.
             </span>
           </li>
           <li className="flex items-start gap-2.5">

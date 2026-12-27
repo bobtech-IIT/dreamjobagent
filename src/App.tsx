@@ -325,7 +325,7 @@ export default function App() {
     const res = await activateProSession(session, key);
     if (res.ok && res.session) {
       setSession(res.session);
-      notify('Lifetime Pro unlocked! Unlimited Top-3 referral searches active.', 'ok');
+      notify('Lifetime Pro active. Unlimited Top-3 referral searches enabled.', 'ok');
     }
     return { ok: res.ok, error: res.error };
   };

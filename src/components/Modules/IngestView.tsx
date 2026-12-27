@@ -425,13 +425,13 @@ Do NOT invent fake placeholder names like "John Doe" or "Hiring Manager".`;
 
   return (
     <div className="space-y-6">
-      {/* Inline Tip when no BYOK API key connected yet */}
+      {/* Prompt to connect API key when in local mode */}
       {byok.provider === 'demo' && (
         <div className="flex flex-col justify-between gap-2 rounded-2xl border border-teal-200 bg-teal-50/80 px-4 py-3 text-xs sm:flex-row sm:items-center dark:border-teal-800 dark:bg-teal-950/40">
           <div className="flex items-center gap-2 text-[#0f2a4a] dark:text-teal-200">
             <KeyRound className="h-4 w-4 shrink-0 text-[#0d9488]" />
             <span>
-              <strong>Want AI-ranked referee suggestions?</strong> Plug in a free Google Gemini or Groq API key in 60 seconds.
+              <strong>Add a free API key</strong> (Gemini or Groq) to auto-suggest referee titles and draft messages.
             </span>
           </div>
           <button
@@ -439,7 +439,7 @@ Do NOT invent fake placeholder names like "John Doe" or "Hiring Manager".`;
             onClick={onOpenSettings}
             className="shrink-0 rounded-lg bg-[#0f2a4a] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#1a3f6b] dark:bg-[#0d9488]"
           >
-            Connect Free API Key →
+            Add API Key
           </button>
         </div>
       )}
@@ -459,10 +459,10 @@ Do NOT invent fake placeholder names like "John Doe" or "Hiring Manager".`;
               )}
             </div>
             <h1 className="mt-2 text-xl font-extrabold text-[#0f2a4a] dark:text-white">
-              Find Top 3 Best-Fit Referral Leads
+              Find Top 3 Referral Contacts
             </h1>
             <p className="mt-0.5 max-w-2xl text-xs text-slate-600 dark:text-slate-400">
-              Pinpoints <strong>1 referee per category</strong> (Hiring Manager, Functional Peer, Director / Lead). Verify each person on LinkedIn, confirm, save to CRM &amp; download Excel.
+              Identifies 1 contact per role (Hiring Manager, Functional Peer, Director). Verify on LinkedIn, confirm, and export to Excel.
             </p>
           </div>
           <button
@@ -538,7 +538,7 @@ Do NOT invent fake placeholder names like "John Doe" or "Hiring Manager".`;
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#0f766e] disabled:opacity-60 transition"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-            {loading ? 'Analyzing Role & Preparing Top 3 Referees...' : 'Suggest Top 3 Referees (Sandbox Review)'}
+            {loading ? 'Analyzing Role...' : 'Find Top 3 Referees'}
           </button>
         </div>
       </section>
@@ -755,7 +755,7 @@ Do NOT invent fake placeholder names like "John Doe" or "Hiring Manager".`;
       <div className="flex items-center justify-between gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs dark:border-slate-700 dark:bg-slate-900/50">
         <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
           <Sparkles className="h-4 w-4 shrink-0 text-[#0d9488]" />
-          <span><strong>Phase 2 Pro Perk:</strong> AI Job-Match CV Customizer (included free for v1.x Lifetime buyers).</span>
+          <span><strong>Next Release:</strong> Job-Match CV Customizer (included in v1.x Lifetime).</span>
         </div>
         <span className="shrink-0 rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-300">
           Phase 2
